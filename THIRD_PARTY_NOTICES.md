@@ -58,7 +58,6 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## BehiSecc
 
 - **Upstream:** https://github.com/BehiSecc/VibeSec-Skill
-- **Commit:** [`0590993`](https://github.com/BehiSecc/VibeSec-Skill/tree/0590993b35ad51961f65a4d01cf1196dfead05bb)
+- **Commit:** [`1d5b2af`](https://github.com/BehiSecc/VibeSec-Skill/tree/1d5b2af0cbb52fe6867df3919d0597d90f1fedf6)
 - **License:** Apache-2.0
 - **Skills:** `vibesec`
-- **Changes to `vibesec`:** Renamed from `VibeSec-Skill` to `vibesec`, because a skill's name must match its folder. The description names the topics it covers, so it loads for code that touches them rather than for any web work. The PHP XXE advice is updated for PHP 8, which deprecated `libxml_disable_entity_loader`.

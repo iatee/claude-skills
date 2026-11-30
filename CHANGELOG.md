@@ -2,6 +2,10 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-11-30
+
+- **security 1.3.0:** `vibesec` updated to BehiSecc's rewrite. It is split into a short rule list and four reference files that Claude reads only for the code it touches (auth and access, browser, server and data, URLs and files), and it has an audit mode that reports only exploitable findings with the file, line and fix. BehiSecc took in our three changes (the name, the topic-based description and the PHP 8 XXE advice), so our copy no longer changes anything.
+
 ## 2026-11-17
 
 - Directory editions: Markdown-only copies of `planning`, `coding`, `security`, `sessions`, `writing` and the `pwa` skill, named `iatee-*`, for Anthropic's plugin directory. The marketplace still installs the full plugins with their code. In `iatee-coding`, the `wizard` and `diagnosing-bugs` shell templates are code blocks Claude writes out, and `playwright-cli` asks before running commands.

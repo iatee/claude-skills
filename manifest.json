@@ -46,7 +46,7 @@
     },
     "vibesec": {
       "repo": "BehiSecc/VibeSec-Skill",
-      "commit": "0590993b35ad51961f65a4d01cf1196dfead05bb",
+      "commit": "1d5b2af0cbb52fe6867df3919d0597d90f1fedf6",
       "author": "BehiSecc",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE"
@@ -130,15 +130,7 @@
       ],
       "changes": "The description no longer claims every code review, which belongs to the code-review skills. Added a tenth audit step for invented and lookalike dependencies. The rate-limiting example warns that `x-forwarded-for` can be spoofed. Added checks for Supabase views that bypass RLS, command injection, prototype pollution, `Math.random()` tokens and non-constant-time comparisons, password reset and OAuth flows, race conditions on credits and coupons, webhook retries and non-Stripe signatures, secrets in logs, XSS through React's escape hatches, SSRF, open redirects, CSRF, and unprotected admin and cron routes."
     },
-    "vibesec": {
-      "plugin": "security", "source": "vibesec", "path": ".", "include": ["SKILL.md"],
-      "patches": [
-        { "file": "SKILL.md", "find": "name: VibeSec-Skill\n", "replace": "name: vibesec\n" },
-        { "file": "SKILL.md", "find": "description: This skill helps Claude write secure web applications. Use this when working on any web application or when a user requests a scan or audit to ensure security best practices are followed.\n", "replace": "description: Secure coding rules for web apps, from a bug hunter's view - access control and IDOR, XSS, CSRF, SSRF, open redirects, file uploads, SQL injection, XXE, path traversal, JWT and GraphQL. Use when writing or reviewing web code that handles user input, logins, permissions, user-supplied URLs, file uploads, XML or database queries, or when the user asks for a security scan of a web app.\n" },
-        { "file": "SKILL.md", "find": "libxml_disable_entity_loader(true);\n// Or use XMLReader with proper settings", "replace": "// PHP 8+ (libxml 2.9+) doesn't load external entities by default: never pass LIBXML_NOENT or LIBXML_DTDLOAD.\n// PHP 7 and older: call libxml_disable_entity_loader(true), which is deprecated in PHP 8." }
-      ],
-      "changes": "Renamed from `VibeSec-Skill` to `vibesec`, because a skill's name must match its folder. The description names the topics it covers, so it loads for code that touches them rather than for any web work. The PHP XXE advice is updated for PHP 8, which deprecated `libxml_disable_entity_loader`."
-    },
+    "vibesec": { "plugin": "security", "source": "vibesec", "path": ".", "include": ["SKILL.md", "references"] },
 
     "impeccable": { "plugin": "frontend", "source": "impeccable", "path": ".claude/skills/impeccable" },
 

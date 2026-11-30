@@ -31,7 +31,7 @@
     "pwa": { "what": "Makes a web app installable, offline-ready and safe to update, with an iPhone-app look: manifest, icons, splash screens, service worker, install button.", "when": "You want people to add your web app to their home screen or use it offline." },
 
     "vibe-security": { "what": "Audits an app for the holes AI assistants leave: exposed keys, open Supabase or Firebase tables, unchecked auth, client-set prices, missing rate limits.", "when": "You built an app with AI and want to know if someone could break in before you ship it." },
-    "vibesec": { "what": "Makes Claude write web code the way a bug hunter would want it: no IDOR, XSS, CSRF, SSRF, open redirects or weak JWTs.", "when": "You're building any web app and want it secure from the first line, not fixed later." },
+    "vibesec": { "what": "Makes Claude write and review web code the way a bug hunter would want it: no IDOR, XSS, CSRF, SSRF, open redirects or weak JWTs.", "when": "You're building any web app and want it secure from the first line, not fixed later." },
 
     "writing-for-agents": { "what": "How to write skills, CLAUDE.md and AGENTS.md files that agents follow well.", "when": "You're writing or editing a skill or agent instructions." },
     "writing-fragments": { "what": "Collects raw thoughts and fragments for a piece of writing, with no structure yet.", "when": "You're at the start of an article and have ideas but no outline." },
