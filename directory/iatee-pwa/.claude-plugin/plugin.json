@@ -1,6 +1,6 @@
 {
   "name": "iatee-pwa",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Turn a web app into a Progressive Web App: installable on phones and desktops, an iPhone-app look, offline support and clean updates.",
   "author": {
     "name": "Iatee",

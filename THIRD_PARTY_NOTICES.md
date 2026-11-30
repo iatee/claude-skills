@@ -7,7 +7,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Matt Pocock
 
 - **Upstream:** https://github.com/mattpocock/skills
-- **Commit:** [`49dd158`](https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336)
+- **Commit:** [`adadb05`](https://github.com/mattpocock/skills/tree/adadb05629fd2a12717e1db6b4aa698116b6c3c9)
 - **License:** MIT
 - **Skills:** `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `to-questionnaire`, `wayfinder`, `prototype`, `triage`, `research`, `setup-matt-pocock-skills`, `implement`, `implement-spec`, `tdd`, `diagnosing-bugs`, `code-review`, `codebase-design`, `improve-codebase-architecture`, `resolving-merge-conflicts` (no longer upstream; copy from an earlier release), `setup-pre-commit`, `wizard`, `writing-for-agents`, `writing-fragments`, `writing-shape`, `teach`, `wait-what`, `handoff`, `claude-handoff`, `retro`
 - **Changes to `wayfinder`:** Calls `planning:prototype`, vendored alongside it, so another plugin's `prototype` skill can't answer instead.
@@ -18,7 +18,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Paul Bakaus
 
 - **Upstream:** https://github.com/pbakaus/impeccable
-- **Commit:** [`f215d22`](https://github.com/pbakaus/impeccable/tree/f215d221d8ab7830df34ece2915f3ddbd7d07f55)
+- **Commit:** [`89dd7ea`](https://github.com/pbakaus/impeccable/tree/89dd7ea1627fa5a68fc528212293fa9e46ee8972)
 - **License:** Apache-2.0
 - **Skills:** `impeccable`
 - Includes upstream `NOTICE.md`, which credits further authors.
@@ -26,7 +26,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Microsoft
 
 - **Upstream:** https://github.com/microsoft/playwright-cli
-- **Commit:** [`b85c7a7`](https://github.com/microsoft/playwright-cli/tree/b85c7a736bb473bf55b584e54a09ffa698d6d871)
+- **Commit:** [`0083b63`](https://github.com/microsoft/playwright-cli/tree/0083b63cac8b784c3fe163785b481c4734edbe26)
 - **License:** Apache-2.0
 - **Skills:** `playwright-cli`
 - **Changes to `playwright-cli`:** Added a "Use when" sentence to the description, so Claude knows when to reach for it.
@@ -42,10 +42,10 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Eoghan Henn / rebelytics.com
 
 - **Upstream:** https://github.com/rebelytics/one-skill-to-rule-them-all
-- **Commit:** [`3463c7c`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/3463c7c9cd2a2c2745af09c742100ad0b1465a68)
+- **Commit:** [`48a5ee9`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/48a5ee904be716bdee89d26af64917e663a5f172)
 - **License:** CC-BY-4.0
 - **Skills:** `task-observer`
-- **Changes to `task-observer`:** Copied a subset of the upstream repository: the two PNG logos and repository housekeeping files were left out. Skill content is unchanged.
+- **Changes to `task-observer`:** Copied the skill folder only; the repository's README, user guide, evals and its experimental task-observer-flush plugin were left out. Skill content is unchanged.
 
 ## Chris Raroque
 

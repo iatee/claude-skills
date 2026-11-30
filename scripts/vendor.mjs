@@ -113,8 +113,10 @@ async function sync(bump) {
       continue;
     }
     if (bump) {
+      // Replace the SHA in place: re-serializing would undo the manifest's hand-aligned layout.
+      const text = fs.readFileSync(MANIFEST, "utf8");
+      fs.writeFileSync(MANIFEST, text.replace(`"commit": "${source.commit}"`, `"commit": "${head}"`));
       source.commit = head;
-      fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
       await importSkills(id);
       console.log(`${id}: bumped to ${head.slice(0, 7)}. Review with \`git diff\`, then bump plugin versions and the changelog.`);
       continue;
@@ -129,10 +131,11 @@ async function sync(bump) {
         continue;
       }
       try {
-        execFileSync("git", ["diff", "--no-index", "--quiet", a, b]);
-      } catch {
-        const stat = execFileSync("git", ["diff", "--no-index", "--shortstat", a, b], { encoding: "utf8" }).trim();
-        console.log(`  ${name}: ${stat}`);
+        execFileSync("git", ["diff", "--no-index", "--shortstat", a, b], { encoding: "utf8" });
+      } catch (e) {
+        // --no-index exits 1 when the folders differ; the stat is still on stdout.
+        if (e.status !== 1) throw e;
+        console.log(`  ${name}: ${e.stdout.trim()}`);
       }
     }
     console.log(`  Accept with: node scripts/vendor.mjs sync ${id}`);

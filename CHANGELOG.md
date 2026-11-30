@@ -4,6 +4,10 @@ Each plugin is versioned on its own. Update a plugin with `/plugin marketplace u
 
 ## 2026-11-30
 
+- **frontend 1.6.0:** `impeccable` updated from 4.9.1 to 4.12.0 (Paul Bakaus). A new motion reviewer checks animation work, verifying now uses the `impeccable shot` screenshot command, long PRODUCT.md and DESIGN.md files load as a map of sections, and engine download errors say why they failed.
+- **observer 1.1.0:** `task-observer` updated from 3.7.0 to 3.13.0 (Eoghan Henn). It now turns observations into small, evidenced skill updates that you approve one by one, with new scripts to add evidence to an observation, extend it, set its fields and stage a patch. Our copy now takes only the skill folder, which upstream moved into `skills/task-observer`.
+- **planning 1.3.0, coding 1.2.0:** Matt Pocock's skills updated. Subagents start with a fresh context, ADRs are replaced rather than marked superseded when a decision changes, glossary entries bold the other terms they mention, and the GitHub and GitLab tracker setup uses native blockers, checks the target repo before filing issues and fixes several `gh` and `glab` commands.
+- **coding 1.2.0:** `playwright-cli` (Microsoft) can attach to your everyday browser as a named, colored tab group and close just those tabs when done; tracing examples open the browser first.
 - **security 1.3.0:** `vibesec` updated to BehiSecc's rewrite. It is split into a short rule list and four reference files that Claude reads only for the code it touches (auth and access, browser, server and data, URLs and files), and it has an audit mode that reports only exploitable findings with the file, line and fix. BehiSecc took in our three changes (the name, the topic-based description and the PHP 8 XXE advice), so our copy no longer changes anything.
 
 ## 2026-11-17

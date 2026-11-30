@@ -3,14 +3,14 @@
   "sources": {
     "mattpocock": {
       "repo": "mattpocock/skills",
-      "commit": "49dd158d1076134a641b33efb035946536778336",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
       "author": "Matt Pocock",
       "license": "MIT",
       "licenseFile": "LICENSE"
     },
     "impeccable": {
       "repo": "pbakaus/impeccable",
-      "commit": "f215d221d8ab7830df34ece2915f3ddbd7d07f55",
+      "commit": "89dd7ea1627fa5a68fc528212293fa9e46ee8972",
       "author": "Paul Bakaus",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE",
@@ -18,7 +18,7 @@
     },
     "playwright": {
       "repo": "microsoft/playwright-cli",
-      "commit": "b85c7a736bb473bf55b584e54a09ffa698d6d871",
+      "commit": "0083b63cac8b784c3fe163785b481c4734edbe26",
       "author": "Microsoft",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE"
@@ -32,10 +32,10 @@
     },
     "rebelytics": {
       "repo": "rebelytics/one-skill-to-rule-them-all",
-      "commit": "3463c7c9cd2a2c2745af09c742100ad0b1465a68",
+      "commit": "48a5ee904be716bdee89d26af64917e663a5f172",
       "author": "Eoghan Henn / rebelytics.com",
       "license": "CC-BY-4.0",
-      "licenseFile": "LICENSE.txt"
+      "licenseFile": "LICENSE"
     },
     "vibe-security": {
       "repo": "raroque/vibe-security-skill",
@@ -147,9 +147,8 @@
     "task-observer": {
       "plugin": "observer",
       "source": "rebelytics",
-      "path": ".",
-      "include": ["SKILL.md", "references", "scripts", "README.md", "USER-GUIDE.md", "LICENSE.txt"],
-      "changes": "Copied a subset of the upstream repository: the two PNG logos and repository housekeeping files were left out. Skill content is unchanged."
+      "path": "skills/task-observer",
+      "changes": "Copied the skill folder only; the repository's README, user guide, evals and its experimental task-observer-flush plugin were left out. Skill content is unchanged."
     }
   }
 }

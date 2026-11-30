@@ -1,14 +1,9 @@
 # Signals — what to watch for, in full
 
-Load triggers: unsure whether something is worth logging or generalises; sorting many candidate observations; deciding in a review what a skill should lose; a defect that is not the deliverable takes a second hypothesis; the same rule broken a second time, before proposing a fix; before writing any "later" into a recommendation
+Load triggers: unsure whether something is worth logging or generalises; sorting many candidate observations; deciding in a review what a skill should lose; a defect that is not the deliverable takes a second hypothesis; the same rule broken a second time, before proposing a fix, or why a first violation is logged; before writing any "later" into a recommendation
 
-The core skill carries the short trigger list. This file is the full
-catalogue with examples. Load it when you are unsure whether something is
-worth logging, when a session is producing many candidate observations and
-you want to sort them, and during a review when deciding what a skill
-should lose as well as gain.
-Also load it when a defect that is not the deliverable is consuming the
-session, and before writing any "later" into a recommendation.
+The core skill carries the short trigger list; this file is the full
+catalogue with examples, loaded on the triggers above.
 
 ## Contents
 
@@ -49,6 +44,11 @@ problems, positive signals, or neutral gaps. Examples:
 - an undocumented use case;
 - feedback that generalises;
 - a wrong assumption;
+- the skill states something the session's own evidence — tool output, a
+  live page, a file — contradicts: log it even when the user never
+  notices; this is the runtime counterpart of the Timelessness rule
+  (`skill-authoring.md`), catching the current-state claim that slipped
+  through at authoring time;
 - new tooling obsoletes a step;
 - corrections forming a pattern;
 - a principle that applies to other skills too;
@@ -98,9 +98,16 @@ debugging methodology — only the observation-capture rule at the boundary.
 
 ## Second violation — why a barrier, not a rewording
 
+A first violation is already an observation: breaking a rule that a skill or a project instruction file documents is
+not an embarrassment to move past: it is the only evidence that the rule's
+*enforcement* is too weak, and nobody but the agent can see it.
+
 The core carries the rule: from a rule's second failure onward, the proposed
 improvement is a structural barrier, not better wording. This is why, and
-what counts as a barrier.
+what counts as a barrier. A rule that has
+failed twice with no intervening `actioned` fix has a protection problem, not a
+wording problem: never a clearer sentence, a bolder warning,
+or the same rule moved somewhere more prominent.
 
 The observed case: one documented rule broken three times in three separate
 sessions. The rule lived in a project instruction file re-read at the start
@@ -134,7 +141,7 @@ prominent, a checklist item, or a promise to be careful.
 **A barrier counts once it is armed, not once it is written** — and a
 change to an existing one, including a new branch added behind an entry
 point that is already registered, is a new barrier for this purpose.
-Arm it the way `observation-log.md` arms any enforcement trigger ("Two
+Arm it the way `observation-scan.md` arms any enforcement trigger ("Two
 gaps the checkpoint pairing still leaves — and the rule behind both"): the
 real command it must refuse, and a legitimate one from the real tool
 record, both run through it. Passing synthetic payloads are evidence about

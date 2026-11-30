@@ -80,10 +80,11 @@ OVERRIDE_TEXT_KEYS = {"title", "status", "type", "area", "date", "session_contex
                       "siblings_checked", "parked_until", "commands_verified"}
 OVERRIDE_KEYS = OVERRIDE_LIST_KEYS | OVERRIDE_TEXT_KEYS | {"skill_qualifiers"}
 
-# Fields the target format requires on every file (SKILL.md, File format).
-# Reported, never fabricated: a placeholder would hide the missing judgement
-# the field exists to make visible.
-MANDATORY_TARGET_FIELDS = ("status", "siblings_checked")
+# Fields the target format carries on every file (SKILL.md, File format),
+# all of them, not only the ones the conversion sets: a count of one field
+# cannot see damage to the lines around it. Reported, never fabricated: a
+# placeholder would hide the missing judgement the field exists to make visible.
+MANDATORY_TARGET_FIELDS = ("id", "title", "status", "type", "skill", "siblings_checked", "date")
 
 ENTRY_RE = re.compile(r"^### Observation (\d+):[ \t]*(.*)$")
 LABEL_RE = re.compile(r"^\*\*([A-Za-z][A-Za-z /-]*):\*\*[ \t]*(.*)$")
@@ -379,7 +380,9 @@ def y(v):
     return json.dumps(v, ensure_ascii=False)
 
 
-def render(rec):
+def render_header(rec):
+    """The frontmatter block render() writes, opening and closing `---`
+    included: the one source for the file and for the conformance count."""
     fm = [
         "---",
         f"id: {rec['id']}",
@@ -425,7 +428,11 @@ def render(rec):
     if needs:
         fm.append(f"migration_note: {y('needs review: ' + ', '.join(needs))}")
     fm.append("---")
-    return "\n".join(fm) + "\n\n" + rec["body"] + "\n"
+    return "\n".join(fm)
+
+
+def render(rec):
+    return render_header(rec) + "\n\n" + rec["body"] + "\n"
 
 
 def id_floor_from(paths):
@@ -546,8 +553,10 @@ def main():
     # Source fidelity and target conformance are two success criteria. The
     # lines above answer the first; a field the legacy format never defined
     # is exactly the one they cannot report on. Enumerate the target's own
-    # mandatory fields, not the mapping table in migration.md.
-    headers = [render(r).split("\n---", 1)[0] for r in records]
+    # mandatory fields, not the mapping table in migration.md. The count reads
+    # render_header(), the block render() writes, so it measures the output
+    # without building each body, and the count and the files cannot disagree.
+    headers = [render_header(r) for r in records]
     print("\ntarget conformance (mandatory frontmatter, converted set):")
     for field in MANDATORY_TARGET_FIELDS:
         have = sum(1 for h in headers if f"\n{field}:" in h)
@@ -563,13 +572,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     for r in records:
         fn = f"{r['id']:04d}-{slugify(r['title'])}.md"
-        with open(os.path.join(out, fn), "w", encoding="utf-8") as fh:
+        with open(os.path.join(out, fn), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(render(r))
 
     floor = max([r["id"] for r in records] + [id_floor_from(args.id_floor_from)])
     arch = os.path.join(out, "archive")
     os.makedirs(arch, exist_ok=True)
-    with open(os.path.join(arch, ".id-floor"), "w") as fh:
+    with open(os.path.join(arch, ".id-floor"), "w", newline="\n") as fh:
         fh.write(f"{floor}\n")
 
     slugs = [slugify(r["title"]) for r in records]
