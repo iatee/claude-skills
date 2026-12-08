@@ -61,6 +61,14 @@ write(
   [editOf("api/server.go"), listing(["dev:code-review", "simplify", "anthropic-skills:deep-research"], "- simplify: Clean up changed code.\n- anthropic-skills:deep-research: Research.")].join("\n"),
 );
 
+// The monthly toolkit check counts as just run, so session-start tests don't start it in the background.
+write("skill-suggester/toolkit.json", JSON.stringify({ lastRun: Date.now(), announced: true }));
+const TOOLKIT = path.join(path.dirname(HOOK), "toolkit.mjs");
+const sessionStart = () => {
+  const out = execFileSync("node", [path.join(path.dirname(HOOK), "session-start.mjs")], { input: JSON.stringify({ cwd: config }), env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+  return out ? JSON.parse(out).hookSpecificOutput.additionalContext : "";
+};
+
 let session = 0;
 const run = (prompt, transcript = "go.jsonl", { sameSession = false, codex = false } = {}) => {
   if (!sameSession) session++;
@@ -185,6 +193,34 @@ const cases = {
     }
     assert.ok(!suggested(run("push the commit")).includes("ours:pwa"));
     fs.rmSync(path.join(config, "plugins/ours/skills/pwa"), { recursive: true });
+  },
+  "the toolkit check finds unused plugins and recommends only for needs from two sessions"() {
+    const prompt = (text) => line({ type: "user", message: { role: "user", content: text } });
+    const used = (id) => line({ type: "assistant", message: { content: [{ type: "tool_use", name: "Skill", input: { skill: id } }] } });
+    // A marketplace the user added, offering an invoicing plugin and a weather plugin they don't have.
+    write("plugins/marketplaces/mk/.claude-plugin/marketplace.json", JSON.stringify({ name: "mk", plugins: [{ name: "billing", source: "./billing" }, { name: "weather", source: "./weather" }] }));
+    skill("plugins/marketplaces/mk/billing/skills/invoices", "Create and send invoices to clients, track payments and send payment reminders.");
+    skill("plugins/marketplaces/mk/weather/skills/forecast", "Check the weather forecast and rain radar for a city.");
+    const toolkit = () => execFileSync("node", [TOOLKIT, "--cwd", config], { env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+    write("projects/p/s1.jsonl", [prompt("polish the landing page layout please"), used("web:impeccable")].join("\n"));
+    write("projects/p/s2.jsonl", prompt("create an invoice for my client and send payment reminders"));
+    assert.match(toolkit(), /Too few sessions to judge \(2; needs 5\)/);
+    write("projects/p/s3.jsonl", prompt("please create the invoice for this client and track the payment"));
+    write("projects/p/s4.jsonl", prompt("what is the weather forecast for berlin tomorrow"));
+    write("projects/p/s5.jsonl", prompt("rename the variables in this file"));
+    const report = toolkit();
+    assert.match(report, /\*\*dev@m\*\*: 2 skills, none used/);
+    assert.doesNotMatch(report, /\*\*web@m\*\*/);
+    assert.match(report, /\*\*billing@mk\*\*: fits work from 2 sessions/);
+    assert.doesNotMatch(report, /weather@mk/);
+    assert.match(fs.readFileSync(path.join(config, "skill-suggester/toolkit.md"), "utf8"), /# Toolkit check/);
+    fs.rmSync(path.join(config, "projects"), { recursive: true });
+    fs.rmSync(path.join(config, "plugins/marketplaces"), { recursive: true });
+  },
+  "the next session mentions the toolkit check once"() {
+    write("skill-suggester/toolkit.json", JSON.stringify({ lastRun: Date.now(), summary: "2 plugins unused", sessions: 6, announced: false }));
+    assert.match(sessionStart(), /monthly toolkit check \(6 sessions in the last 30 days\): 2 plugins unused\..*🧰/);
+    assert.doesNotMatch(sessionStart(), /toolkit/);
   },
   "filler words alone don't make a match"() {
     assert.equal(run("can we get the sugester to work in codek too? and btw my suggester never suggested something"), "");

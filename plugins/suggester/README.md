@@ -66,6 +66,16 @@ Claude Code's built-in skills (such as `/code-review`, `/security-review`, `/sim
 - You write "what's the capital of Peru". No skill fits, so nothing is added.
 - After an `/impeccable audit` that recommends `harden`, then `clarify`, you run `/impeccable harden`. When it's done, Claude names `/impeccable clarify` as the next step.
 
+## Monthly toolkit check
+
+Every installed skill, plugin and MCP server costs context in every session, and once the skill list passes its size limit Claude sees most skills by name only, without knowing when to use them. Once a month the suggester checks your setup in the background, without slowing the session down. In the next session, Claude mentions the result in one line:
+
+> 🧰 Monthly toolkit check: 11 plugins and 9 MCP connectors unused, 351 of 402 skills listed by name only, 1 plugin worth adding. Want me to go through it?
+
+Say yes and Claude goes through it with its `toolkit` skill. It lists what to remove, ranked by the context it frees, and what to add. A plugin is recommended only when it fits work from at least two of your sessions better than anything installed. Claude also checks your CLAUDE.md and rules files for lines that are stale, repeated, or better enforced by a linter rule, a type or a setting. Nothing changes until you pick what to apply. Plugins are disabled, not uninstalled, so `claude plugin enable` brings one back.
+
+The check looks at your last 30 days of sessions and needs at least five to call anything unused. The full report is in `~/.claude/skill-suggester/toolkit.md`. Ask Claude "which skills don't I use?" to run it any time.
+
 ## Commands
 
 - `/suggester off` turns suggestions off.
@@ -82,6 +92,7 @@ Node.js 18 or later. Without it, Claude Code shows a reminder when a session sta
 The plugin has two hooks, both shell scripts in `scripts/`:
 
 - **SessionStart** (`session-start.sh`) deletes session files older than 30 days, then checks whether `node` is available and, if not, shows the reminder above. Otherwise it runs `session-start.mjs`, which tells Claude the milestones and the installed skills for each, and lists the skills only you can start (up to 25, this collection's and your own first) with one line each, since Claude Code hides those from Claude's skill list. About 1,000 tokens once per session.
+- Once a month, `session-start.mjs` also starts `toolkit.mjs` in the background (see "Monthly toolkit check"). It reads your transcripts from the last 30 days in every project, `~/.claude/plugins/installed_plugins.json`, `~/.claude/settings.json`, and the plugin lists in `~/.claude/plugins/marketplaces/`, and writes `toolkit.md` and `toolkit.json`. The next session's note is about 80 tokens, once a month.
 - **UserPromptSubmit** (`suggest.sh`) runs `scripts/suggest.mjs` with Node.js on each prompt. Prompts that start with `/` or have fewer than four words are skipped, except for milestones.
 
 `suggest.mjs` and `index.mjs` only read and write local files. They make no network requests and send nothing anywhere. They read:
@@ -103,6 +114,7 @@ When you run a step of a remembered plan, the hook adds a one-line note telling 
 `~/.claude/skill-suggester/settings.json` takes:
 
 - `"enabled"`: `true` or `false`, set by `/suggester on` and `/suggester off`.
+- `"toolkit"`: `false` turns off the monthly toolkit check.
 - `"heavy"`: skill names that should only ever be suggested, never used by Claude on its own.
 - `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`.
 - `"prefer"`: marketplaces whose skills count extra when matching, so large plugin packs don't crowd them out. Defaults to `["iatee-skills"]`; your own skill folders always count extra. Skills from other marketplaces are still suggested when they clearly fit better. For example, `["iatee-skills", "my-team"]`.

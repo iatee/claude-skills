@@ -28,7 +28,7 @@ const stem = (w) => (w.length > 4 ? w.replace(/(ions?|ings?|ed|es|ly|e|s)$/, "")
 export const tokenize = (text) =>
   (text.toLowerCase().replace(/pull requests?/g, " ").match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map(stem);
 
-function readFrontmatter(file) {
+export function readFrontmatter(file) {
   let text;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -51,7 +51,7 @@ function readFrontmatter(file) {
   return fields;
 }
 
-const subdirs = (dir) => {
+export const subdirs = (dir) => {
   try {
     return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path.join(dir, d.name));
   } catch {
@@ -69,15 +69,9 @@ function pluginRoots(pluginDir, plugin, marketplace) {
   return [...dirs("skills").map((dir) => ({ dir, plugin, marketplace })), ...dirs("commands").map((dir) => ({ dir, plugin, marketplace, commands: true }))];
 }
 
-// Each root is a directory of <skill>/SKILL.md folders, or of <command>.md files, with an optional plugin prefix.
-// `marketplace` is null for the user's own skill folders.
-function skillRoots(cwd) {
-  // shortcut: Codex also scans folders between cwd and the repo root; add them if people keep skills there.
-  if (CODEX) return [path.join(os.homedir(), ".agents", "skills"), path.join(cwd, ".agents", "skills"), "/etc/codex/skills"].map((dir) => ({ dir, plugin: null }));
-  const roots = [
-    { dir: path.join(CONFIG_DIR, "skills"), plugin: null },
-    { dir: path.join(cwd, ".claude", "skills"), plugin: null },
-  ];
+// Every enabled plugin: { id, plugin, marketplace, dir, installedAt }. Synced claude.ai plugins have no install date.
+export function installedPlugins(cwd) {
+  const plugins = [];
   let installed = {};
   let enabled = {};
   try {
@@ -91,11 +85,9 @@ function skillRoots(cwd) {
   for (const [id, installs] of Object.entries(installed)) {
     if (enabled[id] === false) continue;
     const [plugin, marketplace] = id.split("@");
-    for (const install of installs) roots.push(...pluginRoots(install.installPath, plugin, marketplace));
+    for (const install of installs) plugins.push({ id, plugin, marketplace, dir: install.installPath, installedAt: install.installedAt ?? null });
   }
-
-  // Skills and plugins synced from a claude.ai account sit one bucket folder deeper.
-  for (const bucket of subdirs(path.join(CONFIG_DIR, "skills", "synced"))) roots.push({ dir: bucket, plugin: null, marketplace: "claude.ai" });
+  // Plugins synced from a claude.ai account sit one bucket folder deeper.
   for (const bucket of subdirs(path.join(CONFIG_DIR, "plugins", "synced"))) {
     for (const pluginDir of subdirs(bucket)) {
       let plugin = path.basename(pluginDir).replace(/~.*$/, "");
@@ -104,13 +96,28 @@ function skillRoots(cwd) {
       } catch {}
       // Turned off in Claude Code with `claude plugin disable <name>@synced`; still on in claude.ai.
       if (enabled[`${plugin}@synced`] === false) continue;
-      roots.push(...pluginRoots(pluginDir, plugin, "claude.ai"));
+      plugins.push({ id: `${plugin}@synced`, plugin, marketplace: "claude.ai", dir: pluginDir, installedAt: null });
     }
   }
+  return plugins;
+}
+
+// Each root is a directory of <skill>/SKILL.md folders, or of <command>.md files, with an optional plugin prefix.
+// `marketplace` is null for the user's own skill folders.
+function skillRoots(cwd) {
+  // shortcut: Codex also scans folders between cwd and the repo root; add them if people keep skills there.
+  if (CODEX) return [path.join(os.homedir(), ".agents", "skills"), path.join(cwd, ".agents", "skills"), "/etc/codex/skills"].map((dir) => ({ dir, plugin: null }));
+  const roots = [
+    { dir: path.join(CONFIG_DIR, "skills"), plugin: null },
+    { dir: path.join(cwd, ".claude", "skills"), plugin: null },
+    // Skills synced from a claude.ai account sit one bucket folder deeper.
+    ...subdirs(path.join(CONFIG_DIR, "skills", "synced")).map((dir) => ({ dir, plugin: null, marketplace: "claude.ai" })),
+  ];
+  for (const p of installedPlugins(cwd)) roots.push(...pluginRoots(p.dir, p.plugin, p.marketplace));
   return roots;
 }
 
-const entry = (id, name, description, userOnly = false, marketplace = null) => ({
+export const entry = (id, name, description, userOnly = false, marketplace = null) => ({
   id,
   marketplace,
   name,

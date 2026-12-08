@@ -2,6 +2,11 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-12-08
+
+- **suggester 1.13.0:** a monthly toolkit check. Once a month the suggester looks at your last 30 days of sessions in the background and the next session mentions the result in one line. It shows what your plugins, skills and MCP servers load into every session, what you never used, and how many skills Claude sees by name only because the skill list is past its size limit. It also recommends plugins from your marketplaces that fit work from at least two sessions. Say yes and Claude goes through it with the new `toolkit` skill: it disables what you pick (reversibly), checks your CLAUDE.md and rules files for stale or repeated lines, and installs recommendations. Ask "which skills don't I use?" to run it any time, or turn it off with `"toolkit": false`.
+- `scripts/vendor.mjs` no longer crashes when `sync` finds changed skills, and keeps `manifest.json`'s layout when bumping a source.
+
 ## 2026-11-30
 
 - **frontend 1.6.0:** `impeccable` updated from 4.9.1 to 4.12.0 (Paul Bakaus). A new motion reviewer checks animation work, verifying now uses the `impeccable shot` screenshot command, long PRODUCT.md and DESIGN.md files load as a map of sections, and engine download errors say why they failed.

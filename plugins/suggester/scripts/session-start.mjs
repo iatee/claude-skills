@@ -2,9 +2,10 @@
 // SessionStart hook: describe the milestones to Claude once, so it recognizes them in any wording or
 // language. suggest.mjs still matches the listed phrases on every prompt, as the guaranteed path.
 
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { CMD, SKILLS_FILE, STATE_DIR, findSkill, loadIndex } from "./index.mjs";
+import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex } from "./index.mjs";
 
 const readJson = (file, fallback) => {
   try {
@@ -94,6 +95,25 @@ if (userOnly.length) {
     `Skill suggester: these installed skills only the user can start, so they are missing from your skill list. When a request clearly fits one, in any wording or language, add one short line to your reply, such as "💡 ${CMD}<skill> could help here: <why>." At most one per reply, each at most once per session, not if a Skill suggester note already named a skill for that message, and never for small or routine requests.`,
     ...userOnly,
   );
+}
+
+// Monthly toolkit check: when it's due, run it in the background so this session doesn't wait; the next
+// session passes its result on once. Codex transcripts have a different format, so it's Claude Code only.
+const toolkitFile = path.join(STATE_DIR, "toolkit.json");
+const toolkit = readJson(toolkitFile, {});
+const now = Date.now();
+if (!CODEX && settings.toolkit !== false) {
+  if (toolkit.lastRun && !toolkit.announced) {
+    fs.writeFileSync(toolkitFile, JSON.stringify({ ...toolkit, announced: true }));
+    if (toolkit.summary) {
+      context.push(
+        `Skill suggester's monthly toolkit check (${toolkit.sessions} sessions in the last 30 days): ${toolkit.summary}. At the end of your first reply, add one line: "🧰 Monthly toolkit check: <these findings in a few words>. Want me to go through it?" If the user agrees, use the toolkit skill.`,
+      );
+    }
+  } else if (now - (toolkit.lastRun ?? 0) > 30 * 864e5 && now - (toolkit.started ?? 0) > 36e5) {
+    fs.writeFileSync(toolkitFile, JSON.stringify({ ...toolkit, started: now }));
+    spawn(process.execPath, [path.join(import.meta.dirname, "toolkit.mjs"), "--quiet", "--cwd", input.cwd ?? process.cwd()], { detached: true, stdio: "ignore" }).unref();
+  }
 }
 
 if (context.length === 0) process.exit(0);

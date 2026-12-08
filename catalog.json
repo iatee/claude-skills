@@ -44,6 +44,7 @@
     "retro": { "what": "Runs a short retrospective on the session: what worked, what didn't, what to change.", "when": "A piece of work is finished and you want to learn from it." },
 
     "suggester": { "what": "Turns skill suggestions on or off.", "when": "Suggestions get in your way, or you want them back." },
+    "toolkit": { "what": "Monthly check of what your setup loads and what you actually use: removes unused plugins, MCP servers and stale rules, and recommends plugins for work you keep doing.", "when": "Claude mentions the monthly toolkit check, or you wonder what you can uninstall." },
 
     "task-observer": { "what": "Watches your sessions and proposes new skills or improvements to existing ones.", "when": "You build your own skills and want ideas for them collected as you work." }
   },
