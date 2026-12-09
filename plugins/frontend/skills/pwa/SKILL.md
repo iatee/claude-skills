@@ -1,6 +1,6 @@
 ---
 name: pwa
-description: Turn a web app into a Progressive Web App that installs on phones and desktops, opens full screen with an iPhone-app look, works offline and updates cleanly. Use when the user wants an installable app, "add to home screen", an app icon, offline support, a web app manifest, a service worker, an install button, a splash screen, an app that looks native on iPhone (status bar, notch, safe areas), or web push notifications, or when an existing PWA shows stale versions, won't install or breaks offline.
+description: Turn a web app into a Progressive Web App that installs on phones and desktops, opens full screen, works offline and updates cleanly. Use when the user wants an installable app, "add to home screen", an app icon, offline support, a web app manifest, a service worker, an install button, a splash screen, an app that looks native on iPhone (status bar, notch, safe areas), or web push notifications, or when an existing PWA shows stale versions, won't install or breaks offline.
 ---
 
 # PWA

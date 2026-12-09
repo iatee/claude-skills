@@ -50,7 +50,7 @@ Ask which items to apply. Then use the command the report gives for each:
 - MCP servers the user added: `claude mcp remove <name>` (in Codex, `codex mcp remove <name>`).
 - Codex skills: `npx skills remove <name> -g`.
 - Rules files: show the lines you would delete or move, then edit them.
-- One project only: turn the plugin off, then on in that project's `.claude/settings.json`, as the report says. In Codex, move the skill folder into the project's `.agents/skills`.
+- One project only: turn the plugin off, then on for that project in its `.claude/settings.local.json` (`claude plugin enable <id> --scope local`, run in the project), as the report says. In Codex, move the skill folder into the project's `.agents/skills`.
 - Installs: `claude plugin install <id>`, or the report's `npx skills add` command in Codex.
 
 Afterwards, tell the user to run `/reload-plugins` (or restart Codex), and say how many tokens per session the changes free. Never delete memory data, transcripts or anything outside the files and settings above.

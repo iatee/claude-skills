@@ -4,6 +4,10 @@ Each plugin is versioned on its own. Update a plugin with `/plugin marketplace u
 
 ## 2026-12-09
 
+- **suggester 1.15.0:** the note added when a prompt matches a skill is about 20% smaller: it names two skills instead of three, cuts their descriptions at a word, and gives Claude its instructions in two lines. The toolkit check's advice for plugins used in one project now uses `claude plugin enable <id> --scope local`, which writes the project's personal `.claude/settings.local.json` rather than the shared settings file. In Codex it also counts MCP calls recorded as `server__tool` or as MCP call events, as older and newer Codex versions do.
+- **frontend 1.6.1:** `pwa`'s description is a phrase shorter.
+- `scripts/check.mjs` keeps skill descriptions short: our own skills that Claude can start must stay under 500 characters, and all descriptions Claude sees across the collection under 6,000, since every one loads into every session.
+
 - **suggester 1.14.0:** a lighter session-start note, about 40% smaller. It lists 8 skills only you can start instead of 25, the ones you used most first (the rest are still matched as you type), and names each milestone without its explanation. The "suggester was installed or updated" note no longer repeats after a compaction or when an older version runs in another session. The toolkit check now finds plugins you used in one project only and says how to load them only there, shows up to five candidates to add with example prompts, which Claude checks before recommending any, counts the suggester's own share of the session-start notes, and works in Codex.
 
 ## 2026-12-08

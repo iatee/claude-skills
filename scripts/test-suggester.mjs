@@ -226,7 +226,7 @@ const cases = {
     write("projects/b/s4.jsonl", at("/work/api", used("sec:vibesec")));
     write("projects/b/s5.jsonl", at("/work/api", used("ours:grill-me")));
     const report = execFileSync("node", [TOOLKIT, "--cwd", config], { env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
-    assert.match(report, /\*\*web@m\*\*: used only in `\/work\/site`.*"enabledPlugins": \{ "web@m": true \}.*\/work\/site\/\.claude\/settings\.json/);
+    assert.match(report, /\*\*web@m\*\*: used only in `\/work\/site`.*`claude plugin disable web@m`, then in that folder `claude plugin enable web@m --scope local`/);
     assert.doesNotMatch(report, /\*\*dev@m\*\*: used only/);
     fs.rmSync(path.join(config, "projects"), { recursive: true });
   },
@@ -234,11 +234,12 @@ const cases = {
     const rollout = (...items) => items.map((payload) => line({ type: "response_item", payload })).join("\n");
     const say = (text) => ({ type: "message", role: "user", content: [{ type: "input_text", text }] });
     const call = (name, args = "{}") => ({ type: "function_call", name, arguments: args });
-    write(".codex/config.toml", '[mcp_servers.linear]\ncommand = "npx"\n\n[mcp_servers.notion]\nurl = "https://mcp.notion.com"\n');
+    write(".codex/config.toml", '[mcp_servers.linear]\ncommand = "npx"\n\n[mcp_servers.notion]\nurl = "https://mcp.notion.com"\n\n[mcp_servers.github]\nurl = "x"\n\n[mcp_servers.figma]\nurl = "y"\n');
     write(".codex/sessions/2026/12/01/rollout-1.jsonl", rollout(say("<environment_context>cwd</environment_context>"), say("$impeccable polish the hero section")));
     write(".codex/sessions/2026/12/02/rollout-2.jsonl", rollout(say("audit my app for exposed api keys and open database rules before launch"), call("mcp__notion__search")));
     write(".codex/sessions/2026/12/03/rollout-3.jsonl", rollout(say("check the app for exposed api keys and open database rules"), call("shell", '{"command":["cat","/h/.agents/skills/impeccable/SKILL.md"]}')));
-    write(".codex/sessions/2026/12/04/rollout-4.jsonl", rollout(say("rename these variables please now")));
+    // Older and newer Codex versions record MCP calls in other shapes.
+    write(".codex/sessions/2026/12/04/rollout-4.jsonl", [rollout(say("rename these variables please now"), call("github__create_issue")), line({ type: "event_msg", payload: { type: "mcp_tool_call_end", invocation: { server: "figma", tool: "get" } } })].join("\n"));
     write(".codex/sessions/2026/12/05/rollout-5.jsonl", rollout(say("what does this function do exactly")));
     const old = new Date(Date.now() - 60 * 864e5);
     fs.utimesSync(path.join(config, ".agents/skills/code-review"), old, old);
@@ -247,7 +248,7 @@ const cases = {
     assert.match(report, /`impeccable` 2×/);
     assert.match(report, /\*\*code-review\*\*: 1 skill, none used.*`npx skills remove code-review -g`/);
     assert.match(report, /\*\*MCP linear\*\*: no calls\. `codex mcp remove linear`/);
-    assert.doesNotMatch(report, /MCP notion/);
+    assert.doesNotMatch(report, /MCP (notion|github|figma)/);
     assert.match(report, /\*\*vibe-security\*\*: matches work from 2 sessions.*npx skills add iatee\/claude-skills -g -a codex -s vibe-security/);
     assert.ok(fs.existsSync(path.join(config, "skill-suggester/toolkit-codex.json")));
     fs.rmSync(path.join(config, ".codex"), { recursive: true });

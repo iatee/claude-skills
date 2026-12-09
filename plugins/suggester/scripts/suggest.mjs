@@ -8,7 +8,7 @@ import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex, score } from 
 import { planRun, planStep } from "./plan.mjs";
 
 const THRESHOLD = 7;
-const MAX_CANDIDATES = 3;
+const MAX_CANDIDATES = 2; // Claude mentions at most one, and the note costs context on every matching prompt
 const PREFER_BOOST = 1.5;
 const DEFAULT_HEAVY = ["grill", "wayfinder", "implement", "tdd", "to-tickets", "to-spec", "triage", "improve-codebase-architecture"];
 
@@ -161,15 +161,13 @@ writeJson(sessionFile, [...shown]);
 
 const lines = candidates.map(({ skill }) => {
   const how = isHeavy(skill) ? "suggest to the user" : "you may use it yourself";
-  return `- ${CMD}${skill.id} (${how}): ${skill.description.slice(0, 240)}`;
+  const text = skill.description.length > 160 ? `${skill.description.slice(0, 160).replace(/\s+\S*$/, "")}…` : skill.description;
+  return `- ${CMD}${skill.id} (${how}): ${text}`;
 });
 say(
   [
-    "Skill suggester: these installed skills might fit this request.",
+    "Skill suggester: these installed skills might fit this request. Act only on a clear, strong fit, and mention at most one; otherwise ignore this note.",
     ...lines,
-    "Only act if one is a clear, strong fit; otherwise ignore this note entirely and do not mention it.",
-    `For "suggest to the user": add one short line to your reply, such as "💡 ${CMD}<name> could help here: <why>". Never run it unasked.`,
-    `For "you may use it yourself": use the skill if it helps, and say so in one short line, such as "💡 Using ${CMD}<name> for <why>."`,
-    "Mention at most one skill.",
+    `"suggest to the user": add one line such as "💡 ${CMD}<name> could help here: <why>", never run it unasked. "you may use it yourself": use it if it helps, and say so in one line such as "💡 Using ${CMD}<name> for <why>."`,
   ].join("\n"),
 );

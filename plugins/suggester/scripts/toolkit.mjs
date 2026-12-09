@@ -73,11 +73,19 @@ function transcripts() {
 function fromCodex(e) {
   const p = e.payload ?? {};
   if (e.type === "session_meta" || e.type === "turn_context") return { cwd: p.cwd };
-  if (e.type !== "response_item") return {};
-  if (p.type === "message" && p.role === "user") {
+  if (p.type === "message" && p.role === "user" && e.type === "response_item") {
     return { type: "user", message: { content: (p.content ?? []).filter((c) => c.type === "input_text").map((c) => ({ type: "text", text: c.text })) } };
   }
-  if (p.type === "function_call") return { type: "assistant", message: { content: [{ type: "tool_use", name: p.name, input: { arguments: p.arguments } }] } };
+  // MCP calls are recorded differently across Codex versions: as server__tool or mcp__server__tool function
+  // calls, or as their own mcp_tool_call items and events. All become mcp__server__tool here.
+  const mcp = (server) => ({ type: "assistant", message: { content: [{ type: "tool_use", name: `mcp__${server}__call` }] } });
+  if (e.type === "event_msg" && p.type === "mcp_tool_call_end" && p.invocation?.server) return mcp(p.invocation.server);
+  if (e.type !== "response_item") return {};
+  if (p.type === "mcp_tool_call" && p.server) return mcp(p.server);
+  if (p.type === "function_call") {
+    const name = p.name?.includes("__") && !p.name.startsWith("mcp__") ? `mcp__${p.name}` : p.name;
+    return { type: "assistant", message: { content: [{ type: "tool_use", name, input: { arguments: p.arguments } }] } };
+  }
   return {};
 }
 
@@ -346,7 +354,7 @@ export function render(r) {
       const [project] = p.projects;
       const how = CODEX
         ? `move \`${p.dir}\` into \`${path.join(project, ".agents", "skills")}\``
-        : `\`claude plugin disable ${p.id}\`, then add \`"enabledPlugins": { "${p.id}": true }\` to \`${path.join(project, ".claude", "settings.json")}\``;
+        : `\`claude plugin disable ${p.id}\`, then in that folder \`claude plugin enable ${p.id} --scope local\` (it writes \`.claude/settings.local.json\`, which only you use)`;
       lines.push(`- **${p.id}**: used only in \`${project}\`; ~${tokens(p.chars)} tokens in every other project. To load it only there: ${how}.`);
     }
   }

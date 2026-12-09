@@ -30,6 +30,12 @@ function frontmatter(file) {
 const marketplace = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin/marketplace.json"), "utf8"));
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
 const listed = new Set(marketplace.plugins.map((p) => p.name));
+// Every description Claude can act on loads into every session, and past the skill list's size limit skills show
+// by name only. Our own stay short; the whole collection has a budget, so adding a skill means trimming another.
+// Skills only the user can start aren't in Claude's list and don't count.
+const OWN_LIMIT = 500;
+const BUDGET = 6000;
+let listedChars = 0;
 
 for (const dir of fs.readdirSync(path.join(ROOT, "plugins"))) {
   if (!listed.has(dir)) fail(`plugins/${dir} is not listed in marketplace.json`);
@@ -60,11 +66,17 @@ for (const dir of fs.readdirSync(path.join(ROOT, "plugins"))) {
       if (fm.name !== skill) fail(`${where}/SKILL.md name "${fm.name}" does not match its folder`);
       if (!fm.description) fail(`${where}/SKILL.md has no description`);
       else if (fm.description.length > 1024) fail(`${where}/SKILL.md description is over 1024 characters`);
+      else if (fm["disable-model-invocation"] !== "true") {
+        listedChars += fm.description.length;
+        if (!manifest.skills[skill] && fm.description.length > OWN_LIMIT) fail(`${where}/SKILL.md description is ${fm.description.length} characters; keep it under ${OWN_LIMIT}`);
+      }
     }
     const vendored = manifest.skills[skill];
     if (vendored && vendored.plugin !== dir) fail(`${where} is listed under plugin "${vendored.plugin}" in manifest.json`);
   }
 }
+
+if (listedChars > BUDGET) fail(`Skill descriptions Claude sees add up to ${listedChars} characters, over the ${BUDGET} budget: trim one, or raise BUDGET in scripts/check.mjs on purpose`);
 
 for (const [name, skill] of Object.entries(manifest.skills)) {
   if (!fs.existsSync(path.join(ROOT, "plugins", skill.plugin, "skills", name))) fail(`manifest.json lists ${name}, but it is not vendored`);
