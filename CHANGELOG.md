@@ -4,6 +4,8 @@ Each plugin is versioned on its own. Update a plugin with `/plugin marketplace u
 
 ## 2026-12-09
 
+- **frontend 1.7.0:** new `/frontend:impeccable-all` runs impeccable end to end on a page or app. It sets up `PRODUCT.md` and `DESIGN.md` if they're missing, runs `critique` and `audit`, merges their recommendations into one numbered plan, works through every step with a commit after each, finishes with `polish`, and reruns both checks to show the scores before and after. It waits for you only for `init`'s and the critique's questions. Only you can start it.
+
 - **suggester 1.15.0:** the note added when a prompt matches a skill is about 20% smaller: it names two skills instead of three, cuts their descriptions at a word, and gives Claude its instructions in two lines. The toolkit check's advice for plugins used in one project now uses `claude plugin enable <id> --scope local`, which writes the project's personal `.claude/settings.local.json` rather than the shared settings file. In Codex it also counts MCP calls recorded as `server__tool` or as MCP call events, as older and newer Codex versions do.
 - **frontend 1.6.1:** `pwa`'s description is a phrase shorter.
 - `scripts/check.mjs` keeps skill descriptions short: our own skills that Claude can start must stay under 500 characters, and all descriptions Claude sees across the collection under 6,000, since every one loads into every session.
