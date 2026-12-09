@@ -9,13 +9,13 @@ Every skill, plugin, MCP server and rules file costs context in every session, a
 
 ## 1. Get the report
 
-Read `~/.claude/skill-suggester/toolkit.md`. If it is missing or more than a week old, or the user changed their setup since, run the check first; it rewrites the file and prints it:
+Read `~/.claude/skill-suggester/toolkit.md` (in Codex: `toolkit-codex.md`). If it is missing or more than a week old, or the user changed their setup since, run the check first; it rewrites the file and prints it:
 
 ```bash
 node "<this skill's folder>/../../scripts/toolkit.mjs" --cwd "$PWD"
 ```
 
-The report covers the last 30 days of sessions: what loads into every session, what was used, what to remove and what to add, with an estimated token cost for each.
+In Codex, add `--codex`. The report covers the last 30 days of sessions: what loads into every session, what was used, what to remove, what is used in one project only and what to add, with an estimated token cost for each and the command for each change.
 
 ## 2. Look at the rules files too
 
@@ -26,24 +26,31 @@ The script can't judge text, so check these yourself: `~/.claude/CLAUDE.md`, the
 - could be enforced by a linter rule, a type, a test or a setting instead; name the exact rule or change;
 - tells Claude what it does anyway.
 
-## 3. Present it
+## 3. Check the candidates to add
+
+The report's Add section comes from keyword matching, so check each candidate before offering it. Read its example prompts and description: keep it only if those prompts really needed what it does and nothing installed already covers it. If you have looked at the user's recent work in this session and see a need the report missed, you may add one, saying why.
+
+## 4. Present it
 
 Lead with the totals, then one short list ranked by tokens saved, one line each with its cost. Group what is there:
 
 1. **Remove**: unused plugins, idle MCP servers, rules lines from step 2.
-2. **Keep, but check**: plugins whose skills went unused but that run hooks (they may help without leaving a trace), and skills suggested 3+ times but never used.
-3. **Add**: the report's recommendations, each with the sessions it fits and what it would cost.
+2. **Load in one project only**: plugins used in a single project, which cost tokens everywhere else.
+3. **Keep, but check**: plugins whose skills went unused but that run hooks (they may help without leaving a trace), and skills suggested 3+ times but never used.
+4. **Add**: the candidates that passed step 3, each with the sessions it fits and what it would cost.
 
-Six or fewer sessions in the report means too little data to call anything unused: say so, and only offer the rules check.
+Fewer than five sessions in the report means too little data to call anything unused: say so, and only offer the rules check.
 
-## 4. Change only what the user picks
+## 5. Change only what the user picks
 
-Ask which items to apply. Then:
+Ask which items to apply. Then use the command the report gives for each:
 
 - Plugins: `claude plugin disable <id>`. It's reversible with `enable`; uninstall only if asked. A synced plugin (`@synced`) can also be turned off in claude.ai, which removes it from every device: tell the user, since you can't do that from here.
 - claude.ai connectors: the user disconnects them in claude.ai → Settings → Connectors.
-- MCP servers the user added: `claude mcp remove <name>`.
+- MCP servers the user added: `claude mcp remove <name>` (in Codex, `codex mcp remove <name>`).
+- Codex skills: `npx skills remove <name> -g`.
 - Rules files: show the lines you would delete or move, then edit them.
-- Installs: `claude plugin install <id>`.
+- One project only: turn the plugin off, then on in that project's `.claude/settings.json`, as the report says. In Codex, move the skill folder into the project's `.agents/skills`.
+- Installs: `claude plugin install <id>`, or the report's `npx skills add` command in Codex.
 
-Afterwards, tell the user to run `/reload-plugins`, and say how many tokens per session the changes free. Never delete memory data, transcripts or anything outside the files and settings above.
+Afterwards, tell the user to run `/reload-plugins` (or restart Codex), and say how many tokens per session the changes free. Never delete memory data, transcripts or anything outside the files and settings above.

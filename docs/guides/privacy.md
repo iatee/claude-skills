@@ -16,9 +16,9 @@ To decide whether a skill fits, it reads:
 - `~/.claude/plugins/installed_plugins.json` and `~/.claude/settings.json`, to find enabled plugins;
 - the name and description of each installed skill.
 
-Once a month it also runs a toolkit check in the background. That reads your Claude Code transcripts from the last 30 days, in every project (`~/.claude/projects/`), to count which skills and MCP servers you used and which tools loaded, and it reads the plugin lists of the marketplaces you added (`~/.claude/plugins/marketplaces/`). Turn it off with `"toolkit": false` in the suggester's `settings.json`.
+Once a month it also runs a toolkit check in the background. That reads your Claude Code transcripts from the last 30 days, in every project (`~/.claude/projects/`), to count which skills and MCP servers you used and which tools loaded, and it reads the plugin lists of the marketplaces you added (`~/.claude/plugins/marketplaces/`). In Codex it reads Codex's transcripts from the last 30 days (`~/.codex/sessions/`) and its `config.toml` instead. Turn it off with `"toolkit": false` in the suggester's `settings.json`.
 
-Your prompts and transcripts can contain personal details you have typed, such as names or email addresses. The suggester reads them only to match skills and doesn't copy them anywhere, except that the toolkit report quotes up to 90 characters of one of your prompts as an example next to each plugin it recommends.
+Your prompts and transcripts can contain personal details you have typed, such as names or email addresses. The suggester reads them only to match skills and doesn't copy them anywhere, except that the toolkit report quotes up to three of your prompts, 90 characters each, as examples next to each plugin it recommends, and `toolkit.json` keeps a count of how often you started each skill.
 
 It stores, only in `~/.claude/skill-suggester/` on your computer:
 
@@ -27,7 +27,7 @@ It stores, only in `~/.claude/skill-suggester/` on your computer:
 - `installed-skills.md`: a list of your installed skills with a line on each, rewritten when a session starts;
 - one small file per session listing the skills already suggested;
 - one file per project in `plans/` with that project's latest plan: each step's command, the short description Claude wrote beside it, and which steps have run;
-- `toolkit.md` and `toolkit.json`: the latest monthly toolkit check and when it ran.
+- `toolkit.md` and `toolkit.json`: the latest monthly toolkit check, when it ran and how often you started each skill (`toolkit-codex.md` and `toolkit-codex.json` for Codex).
 
 Nothing is sent off your computer, so nothing is retained anywhere else. To remove everything the suggester stored, uninstall the plugin and delete `~/.claude/skill-suggester/`.
 

@@ -64,8 +64,8 @@ write(
 // The monthly toolkit check counts as just run, so session-start tests don't start it in the background.
 write("skill-suggester/toolkit.json", JSON.stringify({ lastRun: Date.now(), announced: true }));
 const TOOLKIT = path.join(path.dirname(HOOK), "toolkit.mjs");
-const sessionStart = () => {
-  const out = execFileSync("node", [path.join(path.dirname(HOOK), "session-start.mjs")], { input: JSON.stringify({ cwd: config }), env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+const sessionStart = (extra = {}, args = []) => {
+  const out = execFileSync("node", [path.join(path.dirname(HOOK), "session-start.mjs"), ...args], { input: JSON.stringify({ cwd: config, ...extra }), env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
   return out ? JSON.parse(out).hookSpecificOutput.additionalContext : "";
 };
 
@@ -211,16 +211,71 @@ const cases = {
     const report = toolkit();
     assert.match(report, /\*\*dev@m\*\*: 2 skills, none used/);
     assert.doesNotMatch(report, /\*\*web@m\*\*/);
-    assert.match(report, /\*\*billing@mk\*\*: fits work from 2 sessions/);
+    assert.match(report, /\*\*billing@mk\*\*: matches work from 2 sessions, e\.g\. "[^"]*invoice[^"]*"; "[^"]*invoice/);
     assert.doesNotMatch(report, /weather@mk/);
     assert.match(fs.readFileSync(path.join(config, "skill-suggester/toolkit.md"), "utf8"), /# Toolkit check/);
     fs.rmSync(path.join(config, "projects"), { recursive: true });
     fs.rmSync(path.join(config, "plugins/marketplaces"), { recursive: true });
   },
+  "the toolkit check finds plugins used in one project only"() {
+    const at = (cwd, ...lines) => lines.map((l) => ({ ...JSON.parse(l), cwd })).map(line).join("\n");
+    const used = (id) => line({ type: "assistant", message: { content: [{ type: "tool_use", name: "Skill", input: { skill: id } }] } });
+    write("projects/a/s1.jsonl", at("/work/site", used("web:impeccable")));
+    write("projects/a/s2.jsonl", at("/work/site", used("web:impeccable"), used("dev:code-review")));
+    write("projects/b/s3.jsonl", at("/work/api", used("dev:code-review")));
+    write("projects/b/s4.jsonl", at("/work/api", used("sec:vibesec")));
+    write("projects/b/s5.jsonl", at("/work/api", used("ours:grill-me")));
+    const report = execFileSync("node", [TOOLKIT, "--cwd", config], { env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+    assert.match(report, /\*\*web@m\*\*: used only in `\/work\/site`.*"enabledPlugins": \{ "web@m": true \}.*\/work\/site\/\.claude\/settings\.json/);
+    assert.doesNotMatch(report, /\*\*dev@m\*\*: used only/);
+    fs.rmSync(path.join(config, "projects"), { recursive: true });
+  },
+  "the toolkit check works for codex, recommending this collection's skills"() {
+    const rollout = (...items) => items.map((payload) => line({ type: "response_item", payload })).join("\n");
+    const say = (text) => ({ type: "message", role: "user", content: [{ type: "input_text", text }] });
+    const call = (name, args = "{}") => ({ type: "function_call", name, arguments: args });
+    write(".codex/config.toml", '[mcp_servers.linear]\ncommand = "npx"\n\n[mcp_servers.notion]\nurl = "https://mcp.notion.com"\n');
+    write(".codex/sessions/2026/12/01/rollout-1.jsonl", rollout(say("<environment_context>cwd</environment_context>"), say("$impeccable polish the hero section")));
+    write(".codex/sessions/2026/12/02/rollout-2.jsonl", rollout(say("audit my app for exposed api keys and open database rules before launch"), call("mcp__notion__search")));
+    write(".codex/sessions/2026/12/03/rollout-3.jsonl", rollout(say("check the app for exposed api keys and open database rules"), call("shell", '{"command":["cat","/h/.agents/skills/impeccable/SKILL.md"]}')));
+    write(".codex/sessions/2026/12/04/rollout-4.jsonl", rollout(say("rename these variables please now")));
+    write(".codex/sessions/2026/12/05/rollout-5.jsonl", rollout(say("what does this function do exactly")));
+    const old = new Date(Date.now() - 60 * 864e5);
+    fs.utimesSync(path.join(config, ".agents/skills/code-review"), old, old);
+    const report = execFileSync("node", [TOOLKIT, "--cwd", config, "--codex"], { env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+    assert.match(report, /^# Toolkit check \(Codex\)/);
+    assert.match(report, /`impeccable` 2×/);
+    assert.match(report, /\*\*code-review\*\*: 1 skill, none used.*`npx skills remove code-review -g`/);
+    assert.match(report, /\*\*MCP linear\*\*: no calls\. `codex mcp remove linear`/);
+    assert.doesNotMatch(report, /MCP notion/);
+    assert.match(report, /\*\*vibe-security\*\*: matches work from 2 sessions.*npx skills add iatee\/claude-skills -g -a codex -s vibe-security/);
+    assert.ok(fs.existsSync(path.join(config, "skill-suggester/toolkit-codex.json")));
+    fs.rmSync(path.join(config, ".codex"), { recursive: true });
+  },
+  "the session-start note lists at most eight user-only skills, the ones used most first"() {
+    for (let i = 1; i <= 9; i++) write(`plugins/ours/skills/extra-${i}/SKILL.md`, `---\nname: extra-${i}\ndescription: Extra skill number ${i}.\ndisable-model-invocation: true\n---\n`);
+    write("skill-suggester/toolkit.json", JSON.stringify({ lastRun: Date.now(), announced: true, used: { "ours:extra-9": 4 } }));
+    const listed = [...sessionStart().matchAll(/^- \/(ours:[\w-]+): /gm)].map((m) => m[1]);
+    assert.equal(listed.length, 8);
+    assert.equal(listed[0], "ours:extra-9");
+    for (let i = 1; i <= 9; i++) fs.rmSync(path.join(config, `plugins/ours/skills/extra-${i}`), { recursive: true });
+  },
+  "the install note skips compactions and older versions"() {
+    const file = path.join(config, "skill-suggester", "installed-skills.md");
+    fs.rmSync(file, { force: true });
+    assert.doesNotMatch(sessionStart({ source: "compact" }), /installed skills are listed in/);
+    fs.writeFileSync(file, "<!-- suggester 99.0.0 -->\n");
+    assert.doesNotMatch(sessionStart(), /installed skills are listed in/);
+    assert.equal(fs.readFileSync(file, "utf8"), "<!-- suggester 99.0.0 -->\n");
+    fs.writeFileSync(file, "<!-- suggester 1.0.0 -->\n");
+    assert.match(sessionStart(), /installed skills are listed in/);
+  },
   "the next session mentions the toolkit check once"() {
     write("skill-suggester/toolkit.json", JSON.stringify({ lastRun: Date.now(), summary: "2 plugins unused", sessions: 6, announced: false }));
     assert.match(sessionStart(), /monthly toolkit check \(6 sessions in the last 30 days\): 2 plugins unused\..*🧰/);
     assert.doesNotMatch(sessionStart(), /toolkit/);
+    write("skill-suggester/toolkit-codex.json", JSON.stringify({ lastRun: Date.now(), summary: "1 skill unused", sessions: 6, announced: false }));
+    assert.match(sessionStart({}, ["--codex"]), /1 skill unused\..*read .*skills\/toolkit\/SKILL\.md and follow it/);
   },
   "filler words alone don't make a match"() {
     assert.equal(run("can we get the sugester to work in codek too? and btw my suggester never suggested something"), "");

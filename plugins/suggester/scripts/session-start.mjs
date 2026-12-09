@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex } from "./index.mjs";
+import { STATE as TOOLKIT_STATE } from "./toolkit.mjs";
 
 const readJson = (file, fallback) => {
   try {
@@ -26,7 +27,9 @@ const lines = Object.entries(milestones).flatMap(([key, m]) => {
   // An entry is an id, a plain name, or a list of alternatives where the first installed one wins.
   const pick = (entry) => [entry].flat().map((name) => findSkill(skills, name)).find(Boolean);
   const picked = [...new Set(m.skills.map(pick))].filter(Boolean).slice(0, 4);
-  return picked.length ? [`- ${m.message} ("Before you ${m.before ?? "continue"}"): ${picked.map((s) => `${CMD}${s.id}`).join(", ")}`] : [];
+  // Only the moment itself: the reasons after it are shown when suggest.mjs matches it.
+  const moment = m.message.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
+  return picked.length ? [`- ${moment} ("Before you ${m.before ?? "continue"}"): ${picked.map((s) => `${CMD}${s.id}`).join(", ")}`] : [];
 });
 // Sentences up to about 140 characters, cut at a word; a very short opener like "Stop." takes the next one too.
 const summary = (text) => {
@@ -38,15 +41,19 @@ const summary = (text) => {
   return out.length > 140 ? `${out.slice(0, 140).replace(/\s+\S*$/, "")}…` : out;
 };
 // Skills only the user can start are hidden from Claude's skill list, so word matching was their only way in.
-// Listing them once lets Claude spot a fit in any wording. Preferred marketplaces and the user's own come first.
+// Listing them once lets Claude spot a fit in any wording. This note loads into every session, so it names only
+// eight: the ones the user started most in the last toolkit check, then preferred marketplaces and the user's own.
+// suggest.mjs still matches the rest on every prompt.
+const toolkit = readJson(TOOLKIT_STATE, {});
+const usedCount = (s) => toolkit.used?.[s.id] ?? toolkit.used?.[s.name] ?? 0;
 const prefer = new Set(settings.prefer ?? ["iatee-skills"]);
 const seen = new Set();
 const preferred = (s) => Number(s.marketplace === null || prefer.has(s.marketplace));
 const userOnly = skills
   .filter((s) => s.userOnly)
-  .sort((a, b) => preferred(b) - preferred(a))
+  .sort((a, b) => usedCount(b) - usedCount(a) || preferred(b) - preferred(a))
   .filter((s) => !seen.has(s.name) && seen.add(s.name))
-  .slice(0, 25)
+  .slice(0, 8)
   .map((s) => `- ${CMD}${s.id}: ${summary(s.description)}`);
 // The list of installed skills, kept current for the user. Its first line records the suggester version that
 // wrote it, so the first session after an install or update can point the user to it once.
@@ -65,8 +72,11 @@ for (const s of [...skills].sort((a, b) => rank(a) - rank(b) || a.id.localeCompa
   groups.get(group).push(`- \`${CMD}${s.id}\`${s.userOnly ? " (you start it)" : ""}: ${summary(s.description)}`);
 }
 const header = `<!-- suggester ${version} -->`;
+const previousVersion = previous.match(/suggester (\S+) -->/)?.[1] ?? "";
+const newer = (a, b) => a.localeCompare(b, undefined, { numeric: true }) > 0;
 fs.mkdirSync(STATE_DIR, { recursive: true });
-fs.writeFileSync(
+// An older version still running in another session leaves the list alone, or the newer one would announce itself again.
+if (!newer(previousVersion, version)) fs.writeFileSync(
   SKILLS_FILE,
   [
     header,
@@ -79,7 +89,8 @@ fs.writeFileSync(
 );
 
 const context = [];
-if (previous !== header) {
+// Not after a compaction or on resume: the session has seen the note already, or doesn't need it now.
+if (newer(version, previousVersion) && !["compact", "resume"].includes(input.source)) {
   context.push(
     `Skill suggester ${version} was just installed or updated. At the end of your first reply, add one line: "💡 Your ${skills.length} installed skills are listed in ${SKILLS_FILE}; ${CMD}suggester skills shows them."`,
   );
@@ -98,21 +109,21 @@ if (userOnly.length) {
 }
 
 // Monthly toolkit check: when it's due, run it in the background so this session doesn't wait; the next
-// session passes its result on once. Codex transcripts have a different format, so it's Claude Code only.
-const toolkitFile = path.join(STATE_DIR, "toolkit.json");
-const toolkit = readJson(toolkitFile, {});
+// session passes its result on once. Codex has no toolkit skill installed, so it gets the skill's path.
 const now = Date.now();
-if (!CODEX && settings.toolkit !== false) {
+if (settings.toolkit !== false) {
   if (toolkit.lastRun && !toolkit.announced) {
-    fs.writeFileSync(toolkitFile, JSON.stringify({ ...toolkit, announced: true }));
+    fs.writeFileSync(TOOLKIT_STATE, JSON.stringify({ ...toolkit, announced: true }));
     if (toolkit.summary) {
+      const skill = CODEX ? `read ${path.join(import.meta.dirname, "..", "skills", "toolkit", "SKILL.md")} and follow it` : "use the toolkit skill";
       context.push(
-        `Skill suggester's monthly toolkit check (${toolkit.sessions} sessions in the last 30 days): ${toolkit.summary}. At the end of your first reply, add one line: "🧰 Monthly toolkit check: <these findings in a few words>. Want me to go through it?" If the user agrees, use the toolkit skill.`,
+        `Skill suggester's monthly toolkit check (${toolkit.sessions} sessions in the last 30 days): ${toolkit.summary}. At the end of your first reply, add one line: "🧰 Monthly toolkit check: <these findings in a few words>. Want me to go through it?" If the user agrees, ${skill}.`,
       );
     }
   } else if (now - (toolkit.lastRun ?? 0) > 30 * 864e5 && now - (toolkit.started ?? 0) > 36e5) {
-    fs.writeFileSync(toolkitFile, JSON.stringify({ ...toolkit, started: now }));
-    spawn(process.execPath, [path.join(import.meta.dirname, "toolkit.mjs"), "--quiet", "--cwd", input.cwd ?? process.cwd()], { detached: true, stdio: "ignore" }).unref();
+    fs.writeFileSync(TOOLKIT_STATE, JSON.stringify({ ...toolkit, started: now }));
+    const args = [path.join(import.meta.dirname, "toolkit.mjs"), "--quiet", "--cwd", input.cwd ?? process.cwd(), ...(CODEX ? ["--codex"] : [])];
+    spawn(process.execPath, args, { detached: true, stdio: "ignore" }).unref();
   }
 }
 

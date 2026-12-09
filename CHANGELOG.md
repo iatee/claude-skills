@@ -2,6 +2,10 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-12-09
+
+- **suggester 1.14.0:** a lighter session-start note, about 40% smaller. It lists 8 skills only you can start instead of 25, the ones you used most first (the rest are still matched as you type), and names each milestone without its explanation. The "suggester was installed or updated" note no longer repeats after a compaction or when an older version runs in another session. The toolkit check now finds plugins you used in one project only and says how to load them only there, shows up to five candidates to add with example prompts, which Claude checks before recommending any, counts the suggester's own share of the session-start notes, and works in Codex.
+
 ## 2026-12-08
 
 - **suggester 1.13.0:** a monthly toolkit check. Once a month the suggester looks at your last 30 days of sessions in the background and the next session mentions the result in one line. It shows what your plugins, skills and MCP servers load into every session, what you never used, and how many skills Claude sees by name only because the skill list is past its size limit. It also recommends plugins from your marketplaces that fit work from at least two sessions. Say yes and Claude goes through it with the new `toolkit` skill: it disables what you pick (reversibly), checks your CLAUDE.md and rules files for stale or repeated lines, and installs recommendations. Ask "which skills don't I use?" to run it any time, or turn it off with `"toolkit": false`.

@@ -68,7 +68,7 @@ The suggester runs on hooks, which Codex supports too, but it isn't a skill, so 
 
 3. Start Codex, run `/hooks`, and trust both. Codex skips hooks you haven't reviewed.
 
-It then works as it does in Claude Code: when a skill in `~/.agents/skills` fits what you ask, Codex adds a line like "💡 `$grill-me` could help here". To update it, run `git -C ~/.codex/claude-skills pull`, and trust the hooks again in `/hooks` if Codex asks. To turn it off, remove the two entries.
+It then works as it does in Claude Code: when a skill in `~/.agents/skills` fits what you ask, Codex adds a line like "💡 `$grill-me` could help here". Once a month it also checks which of your skills and MCP servers you never use, and which skills from this collection fit work you keep doing; the next session mentions the result in one line, and Codex goes through it with you if you say yes. To update it, run `git -C ~/.codex/claude-skills pull`, and trust the hooks again in `/hooks` if Codex asks. To turn it off, remove the two entries.
 
 ## Keep them up to date
 
