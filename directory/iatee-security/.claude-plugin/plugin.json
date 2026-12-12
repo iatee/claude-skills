@@ -1,6 +1,6 @@
 {
   "name": "iatee-security",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Find and prevent the security holes AI-written apps tend to have: leaked keys, open databases, missing auth checks, client-side prices, and a deep audit that checks every security domain and the exploit chains linking small bugs into a way in. Skills by Chris Raroque, BehiSecc and Iatee.",
   "author": {
     "name": "Iatee",

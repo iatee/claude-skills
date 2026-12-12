@@ -2,6 +2,8 @@
 
 Sections 1-3 are the runtime (where the code runs); 4-6 are operations (noticing and recovering). Stack-specific traps are in stacks.md.
 
+Much of this lives outside the repo. Check what the repo shows (Dockerfiles, compose, proxy config, scripts, docs); for the rest, write a **verify on the server** item with the exact command or settings screen, and leave the chapter unconfirmed until the user reports back.
+
 ## 1. Containers
 
 - Run as a non-root user (`USER` in the Dockerfile); read-only root filesystem where possible (`read_only: true` plus `tmpfs` for scratch).

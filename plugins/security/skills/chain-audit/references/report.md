@@ -2,6 +2,8 @@
 
 Readable in five minutes, with the details below the fold. Newest audit on top; older audits become one line each under "History".
 
+Write for a capable reader who may be new to security: every finding gets one plain sentence on why it matters (what an attacker could actually do), so each audit also teaches. Open findings appear here with id, title, severity and status only; their details live in the gitignored `.security/open-findings.md` until fixed (SKILL.md step 11).
+
 ````markdown
 # Security audit
 
@@ -10,6 +12,7 @@ date: <YYYY-MM-DD>
 scope: <whole repo | path | diff since <sha>>
 depth: <quick | standard | deep> (ASVS L<1|2|3>)
 mode: <fix | report-only>
+kind: AI-assisted self-assessment, not a penetration test
 
 ## Scorecard
 
@@ -22,7 +25,14 @@ ASVS L2: 12/16 chapters covered, 3 open, 1 not checked · chains: 0 critical, 1 
 | Medium | 0 | 4 | 3 | 1 |
 | Hardening | - | 6 | 4 | 2 |
 
+**Fix these first:**
+1. <id - title - why it's first>
+2. ...
+3. ...
+
 **Needs you:** <keys to rotate and where, decisions, repository settings to turn on, legal questions. "Nothing" if nothing.>
+
+**Verify on the server:** <checks outside the repo, each with the exact command or screen, e.g. `sudo ufw status` plus `docker ps --format '{{.Ports}}'` on the host; Tailscale admin -> Access controls. Status: unchecked | ok | issue.>
 
 ## Attack surface
 
@@ -49,6 +59,7 @@ internet -> <proxy> -> <app> -> <db>
 |---|---|---|
 | P3 | `src/api/preview.ts:42` | unauthenticated URL fetch |
 
+**Why it matters:** <one plain sentence: what an attacker could actually do>.
 **Proof:** `tests/security/c1-ssrf-admin.test.ts` (failed before the fix, passes now).
 **Fix:** <link broken and root-cause fix>.
 **Red team:** <bypass attempts on the fix and their result>.
@@ -58,6 +69,7 @@ internet -> <proxy> -> <app> -> <db>
 
 ### Identity and access
 - F1 - <title> - High - Confirmed - `file:line` - fixed in <sha> | open | accepted
+  Why it matters: <one plain sentence>.
 
 Authorization matrix: <link to the test file, or the table>.
 
@@ -84,5 +96,7 @@ Authorization matrix: <link to the test file, or the table>.
 
 - <date> <sha> <depth> - <scorecard line>
 ````
+
+Accepting a risk is a legitimate outcome, not a failure: a finding whose fix costs more than the harm it prevents (a local-only tool, a prototype with no users) can be `accepted` with a one-line reason and a date to revisit. Never accept Critical findings in deployed apps.
 
 Severity: **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.

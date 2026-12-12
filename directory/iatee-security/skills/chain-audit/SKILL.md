@@ -1,6 +1,6 @@
 ---
 name: chain-audit
-description: Deep, layered security audit of a whole repo - threat model, every security domain (identity, data and crypto, privacy, abuse, runtime, supply chain, operations, AI agents), exploit chains that link small quirks into a way in, local proofs, fixes, a CI and runtime baseline, and an OWASP ASVS coverage score. Uses vibe-security and vibesec for the code-level basics. Writes SECURITY-AUDIT.md; reruns audit only what changed.
+description: Deep, layered security audit of a whole repo - threat model, every security domain (identity, data and crypto, privacy, abuse, runtime, supply chain, operations, AI agents), exploit chains that link small quirks into a way in, local proofs, fixes, a CI and runtime baseline, and an OWASP ASVS coverage score. Uses vibe-security and vibesec for the code-level basics. Picks its depth from what's at stake, triages many repos, keeps exploit details out of git and writes the controls it relies on into CLAUDE.md.
 argument-hint: "[path, service or 'diff'] [--quick | --deep] [--report-only]"
 disable-model-invocation: true
 ---
@@ -26,10 +26,16 @@ If those skills aren't installed, do their part from [references/web-platform.md
 - Evidence or it didn't happen. Every finding is **Confirmed** (a test or command shows it), **Plausible** (path traced, not run) or **Hardening** (no exploit path, but it weakens a layer). Never Confirmed without the output.
 - Findings marked `accepted` in `SECURITY-AUDIT.md` are not reported again unless their code changed.
 - Not legal advice: privacy findings say what the law asks in general and when to ask a professional.
+- An AI-assisted self-assessment, not a penetration test. Say so in the report; never let the score look better than the evidence.
+- Only what's in the repo can be verified from the repo. Server, hosting and account settings (Coolify env, firewall, Tailscale ACLs, backups, GitHub settings) are **verify on the server** items with the exact command or screen to check, never "covered".
 
 ## Depth
 
-Pick the depth from the argument; without one, use **standard**. Say which in one line before starting.
+Pick the depth from the argument. Without one, choose it from the map in step 2 and say which and why in one line (the user can override):
+
+- **deep** when the app handles money, health data, other people's credentials or tokens, or admin over infrastructure;
+- **standard** when it has users, personal data or is reachable from the internet;
+- **quick** for local tools, school exercises and prototypes nobody else uses.
 
 | | `--quick` | standard | `--deep` |
 |---|---|---|---|
@@ -43,7 +49,8 @@ Pick the depth from the argument; without one, use **standard**. Say which in on
 ## 1. Scope
 
 - A path or service: audit that, but still map how it is reached from outside.
-- `diff`, or `SECURITY-AUDIT.md` has an `audited-commit:` line: audit `git diff <commit>..HEAD` plus every chain and domain finding the diff touches. Redo the threat model only if a boundary or asset changed.
+- `diff`, or `SECURITY-AUDIT.md` has an `audited-commit:` line: audit `git diff <commit>..HEAD` plus every chain and domain finding the diff touches. Lockfile, Dockerfile, compose, proxy and CI changes always count as touched. Redo the threat model only if a boundary or asset changed, and do a full audit instead if the last full one is over six months old or the repo is about to become public.
+- Several repos ("all my repos"): see [Many repos](#many-repos) at the end.
 - `--report-only`: change no code.
 - Otherwise check the working tree is clean; if not, ask the user to commit or stash so each fix can be undone on its own.
 - Shallow clone: fetch enough history for the secret scan, or note that it was skipped.
@@ -66,14 +73,14 @@ Follow [references/threat-model.md](references/threat-model.md): who would attac
 
 ## 4. Baseline scans
 
-Run what the stack supports and is installable; say which ran and which didn't.
+Run what the stack supports; say which ran and which didn't. Get missing tools without polluting the machine: Docker images (`ghcr.io/gitleaks/gitleaks`, `aquasec/trivy`, `semgrep/semgrep`), `pipx run`/`uvx` (zizmor, pip-audit) or a package manager the user already uses. Ask before installing anything globally. A tool that can't be had is skipped and listed as "not run", not replaced by a guess.
 
 - Secrets in tree **and history:** `gitleaks git --redact`. A key that was ever committed must be rotated, not just deleted.
 - Dependencies: `npm audit --omit=dev`, `pip-audit`, `dotnet list package --vulnerable --include-transitive`, `govulncheck ./...`. Report advisories as reachable or "reachability not checked".
 - Static analysis: `semgrep scan --config auto`.
 - Containers and IaC: `trivy fs .` and `trivy config .`.
 - CI: `zizmor .github/workflows`.
-- `vibe-security`'s audit, if installed.
+- `vibe-security`'s audit, if installed: start it with the Skill tool, or read its SKILL.md from the plugin folder and follow it.
 
 Every result becomes a finding or a primitive for step 6, not a raw paste.
 
@@ -103,7 +110,7 @@ Rank chains by impact, then by how few preconditions they need. For standard and
 ## 7. Prove
 
 - Each chain and each High or Critical finding gets the smallest local proof, preferably a test in the project's own framework that **fails while the attack works** and passes after the fix (use the `tdd` skill if installed). It stays as a regression test.
-- Otherwise a script under `security/poc/` that only targets `localhost` or a test container.
+- No test suite yet: ask once whether to add the stack's standard test runner (a few lines of config). If not, use a script under `security/poc/` that only targets `localhost` or a test container.
 - `--deep`: fuzz each custom parser or validator found in the map (property-based tests with fast-check, Hypothesis or FsCheck; or the language's fuzzer) for at least a few minutes, and turn any crash into a test.
 - A link that can't be shown locally stays Plausible, with the unproven link named.
 
@@ -121,12 +128,31 @@ Unless `--report-only`:
 ## 9. Verify
 
 - Rerun every proof and the baseline scans.
-- Standard and deep: hand the diff of the fixes and the chain list to a fresh subagent with one job, "bypass these fixes", and fix what it finds. A fix is done when the red team can't get through it.
-- Fill the coverage matrix from [references/coverage.md](references/coverage.md): every ASVS chapter for the target level marked covered, finding open, not applicable (with reason) or not checked. "Not checked" is allowed but never hidden.
+- Standard and deep: hand the diff of the fixes and the chain list to a fresh subagent with one job, "bypass these fixes", under the same ground rules (local only, write tests not attacks on live systems). Fix what it finds. A fix is done when the red team can't get through it.
+- Fill the coverage matrix from [references/coverage.md](references/coverage.md): every ASVS chapter for the target level marked covered, open, verify on server, not applicable (with reason) or not checked. "Not checked" is allowed but never hidden.
 - Deep: walk through a restore from backup and a "key leaked" incident on paper using [runtime-ops.md](references/runtime-ops.md) section 6; record the gaps.
 
-## 10. Report
+## 10. Keep it secure
 
-Write or update `SECURITY-AUDIT.md` with [references/report.md](references/report.md)'s template, including `audited-commit:`, the depth, the threat list with how each is answered, and the scorecard. If the repo is public and Confirmed findings are still open, leave the report uncommitted and tell the user.
+An audit is a snapshot; this step makes it last. Unless `--report-only`:
 
-Finish in chat with five lines at most: the scorecard line, what was fixed, what needs the user (keys, decisions, repository settings), and the single most valuable next step.
+- **Security invariants:** write the controls this repo now relies on as short rules in its `CLAUDE.md` (create a `## Security invariants` section, or `.claude/rules/security.md` if the repo uses rules files), so every future coding session keeps them. Concrete and checkable, e.g. "Every task query goes through `TaskRepo.forUser(userId)`", "No route outside the `/api` auth policy", "Model output is never rendered as HTML". At most ten; replace stale ones on reruns.
+- **Threat model:** keep it in `docs/threat-model.md` so the next audit and design work start from it.
+- **Rerun:** suggest `/chain-audit diff` before each release, and a full audit every six months or before a repo goes public.
+
+## 11. Report
+
+Write `SECURITY-AUDIT.md` with [references/report.md](references/report.md)'s template, including `audited-commit:`, the depth, the threat list with how each is answered, the "fix these first" list and the scorecard.
+
+**Never commit exploit details of open findings**, in any repo: private repos become public, and history keeps everything. Open Confirmed and Plausible findings appear in the committed report with id, title, severity and status only; their paths, proofs and steps go in `.security/open-findings.md`, which you add to `.gitignore` first. When a finding is fixed, its details move into the committed report. Proof tests for open findings stay uncommitted with them.
+
+Finish in chat with five lines at most: the scorecard line, the three things to fix first, what needs the user (keys, decisions, server and repository settings), and the single most valuable next step.
+
+## Many repos
+
+When asked to audit several or all repositories:
+
+1. List them (`gh repo list` or the workspace) and triage each by exposure in one table: public or private, deployed or not, personal data, money or tokens, last commit. Order: deployed with personal data or money first, public repos next, private prototypes and school work last.
+2. Suggest a depth per repo from the depth rules and let the user confirm the plan once.
+3. Audit one repo at a time, each with its own report, so nothing is mixed up. Between repos, carry over only shared lessons (the same proxy setup, the same auth library), not findings.
+4. End with one overview table: repo, depth, scorecard line, open Critical/High, next step.
