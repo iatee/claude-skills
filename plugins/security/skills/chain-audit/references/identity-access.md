@@ -10,6 +10,8 @@ The single most valuable check. Build a table from the router and the roles in t
 |---|---|---|---|---|---|
 | `GET /api/tasks/:id` | 401 | 200 | **404** | 200 | - |
 
+Generated REST layers (finale, json-server, Django REST viewsets, Rails scaffolds, Supabase or PostgREST tables, Spring Data REST) don't appear in the router as handlers: expand each generated resource into its verbs for list and item (GET, POST, PUT/PATCH, DELETE) and mark the middleware or policy that guards each. A verb with no guard is a finding; in practice this is where most authorization holes hide.
+
 Then verify each cell in code, and for standard and deep with tests: one parametrized test per row that calls the route as each role and asserts the expected status. Look especially for:
 
 - Routes missing from the matrix because the router mounts them separately (admin routers, debug, health, metrics, Server Actions, GraphQL resolvers, MCP tools).

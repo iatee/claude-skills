@@ -47,4 +47,8 @@ Not a grade to game: a "not checked" honestly reported beats a "covered" that wa
 
 ## Calibrating the auditor
 
-The score is only as good as the auditor's recall, and nobody has measured it for a given setup. When the user wants to know how far to trust it, run the skill with `--report-only` on a deliberately vulnerable app with a published list of its flaws, such as OWASP Juice Shop (github.com/juice-shop/juice-shop, which ships its challenge list in `data/static/challenges.yml`), in a local container only. Count found vs listed per category and record the result here (date, model, depth, recall per category). Categories with low recall are where a human or a second tool must look.
+The score is only as good as the auditor's recall. To measure it, a maintainer runs the skill with `--report-only` on a deliberately vulnerable app that publishes its list of flaws, and afterwards compares the report with that list. The auditor must not open the answer key or rely on remembering it; well-known targets are in the model's training data, so treat their recall as an upper bound.
+
+If the ASVS document can't be fetched (offline, blocked network), use chapter names only and say so in the coverage header.
+
+Last calibration, 2026-12-12: OWASP Juice Shop 20.5.0, standard depth, report-only, static review, Claude Opus 5.5. 97 of 118 challenges are findable in code: 77 found, 7 partly, 13 missed, so 79% strict recall (83% counting partial finds as half). All 14 injection and all 9 XSS challenges were found; the misses were rules enforced only in the frontend, files and credentials reachable as static content or in the frontend bundle, and suspicious existing dependencies. Steps 2, 4 and 5 now cover those. Details: `docs/calibration/chain-audit-juice-shop.md` in the skills repository.

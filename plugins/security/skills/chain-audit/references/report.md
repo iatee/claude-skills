@@ -99,4 +99,4 @@ Authorization matrix: <link to the test file, or the table>.
 
 Accepting a risk is a legitimate outcome, not a failure: a finding whose fix costs more than the harm it prevents (a local-only tool, a prototype with no users) can be `accepted` with a one-line reason and a date to revisit. Never accept Critical findings in deployed apps.
 
-Severity: **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.
+Severity (an app with open self-registration counts as "no account needed" for anything an ordinary account can do): **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.

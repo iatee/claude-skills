@@ -4,6 +4,7 @@
 
 - [ ] A lockfile is committed and CI installs from it (`npm ci`, `pip install --require-hashes` or `uv sync --locked`, `dotnet restore --locked-mode` with `RestorePackagesWithLockFile`).
 - [ ] New dependencies are reviewed before merging: real package name (typosquats), maintainers and age, install scripts, whether a smaller or standard-library option exists. Fewer dependencies is a security control.
+- [ ] Existing direct dependencies reviewed too, in every manifest (frontend `package.json` included): names one letter off a popular package, packages abandoned for years, versions with published compromises, and anything the code doesn't import any more.
 - [ ] Install scripts off where the stack allows (`npm ci --ignore-scripts`, then run the few needed ones explicitly).
 - [ ] Dependabot or Renovate configured (below), including for GitHub Actions and Docker base images.
 - [ ] `--deep`: an SBOM is produced for releases (`trivy fs --format cyclonedx --output sbom.json .` or `syft`), and release artifacts or images carry provenance (`actions/attest-build-provenance`, verified with `gh attestation verify`).

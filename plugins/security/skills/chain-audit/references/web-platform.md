@@ -28,13 +28,21 @@ Check the real responses (local `curl -sI`), not only the config:
 - Versioned or deprecated endpoints still enforce today's checks (old `/v1/` routes often don't).
 - Errors: one opaque format for callers, full details only in server logs.
 
-## 4. Output and rendering
+## 4. Client-side checks the server doesn't repeat
+
+For every form and client-side guard, find the server code that enforces the same rule. Typical gaps: required fields, password confirmation, value ranges (a rating of 0, a negative quantity), allowed file types and sizes, "admin only" pages whose API answers anyone, captchas validated only in the browser. A rule that exists only in the frontend is a finding.
+
+## 5. Served content
+
+From the map's served-content list: open each static and upload directory and list its files; flag backups, keys, password databases, logs, internal docs, config and IaC files, and anything matched by name only (unguessable-URL "security"). Search the frontend source and built bundle for API keys, test credentials, internal URLs, hidden routes and feature flags. Check that path filters can't be bypassed (encoded slashes, null bytes, double extensions).
+
+## 6. Output and rendering
 
 - Templates auto-escape; every escape hatch (`dangerouslySetInnerHTML`, `|safe`, `bypassSecurityTrust*`, `Html.Raw`, `v-html`) is listed and justified.
 - User-supplied Markdown rendered with a sanitizer (DOMPurify or equivalent) and with remote images considered (tracking, exfiltration).
 - User uploads served from a separate origin or with `Content-Disposition: attachment` and a safe `Content-Type`.
 
-## 5. Single-bug classics (fallback without vibesec)
+## 7. Single-bug classics (fallback without vibesec)
 
 For each, trace from input to sink: SQL/NoSQL/command/template injection, XSS (stored, reflected, DOM), CSRF, SSRF, open redirect, path traversal, XXE, insecure deserialization, IDOR, mass assignment, file upload type and size checks.
 
