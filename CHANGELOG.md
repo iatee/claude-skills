@@ -2,6 +2,11 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-12-12
+
+- **security 1.4.0:** new `/chain-audit` (our own) audits a whole repository the way an attacker with time would. Today's serious bugs are rarely one hole; they are several harmless-looking quirks in a row, like a proxy and an app that read the same path differently, an internal route that trusts a header, and a debug flag left on. The skill maps entry points, assets and trust boundaries, runs the cheap scanners (gitleaks over the history, dependency audits, Semgrep, Trivy, zizmor), collects every small quirk as a primitive and links them backwards from what an attacker wants. Each chain gets a local test that fails while the attack works and stays as a regression test; then it breaks the cheapest link, fixes the root cause, adds a CI security workflow with actions pinned to commit SHAs and Dependabot, and writes `SECURITY-AUDIT.md`. Run it again and it audits only what changed since the last audit. Reference files cover the primitive classes and chain recipes, quirks per stack (ASP.NET, Flask/FastAPI, Node/Next.js, Angular, SQL, Docker/Coolify/Traefik, Proxmox/Tailscale, MCP servers) and the CI baseline. `--report-only` changes no code. Only you can start it.
+- **suggester 1.16.0:** suggests `chain-audit` for exploit or attack chains, full or deep security audits, threat models, attack surface and trust boundaries, privilege escalation, request smuggling, supply chain attacks and hardening CI.
+
 ## 2026-12-09
 
 - **frontend 1.7.0:** new `/frontend:impeccable-all` runs impeccable end to end on a page or app. It sets up `PRODUCT.md` and `DESIGN.md` if they're missing, runs `critique` and `audit`, merges their recommendations into one numbered plan, works through every step with a commit after each, finishes with `polish`, and reruns both checks to show the scores before and after. It waits for you only for `init`'s and the critique's questions. Only you can start it.
