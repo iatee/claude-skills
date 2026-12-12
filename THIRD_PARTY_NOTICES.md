@@ -37,7 +37,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 - **Commit:** [`f41cbcb`](https://github.com/itshussainsprojects/Claude-Council-Skill/tree/f41cbcbec0a55bff474861d6234463b00cc49a6d)
 - **License:** MIT
 - **Skills:** `council`
-- **Changes to `council`:** Added `disable-model-invocation: true`, so the seven-persona debate runs only when asked for (or suggested), not on every "should I".
+- **Changes to `council`:** Added `disable-model-invocation: true`, so the seven-persona debate runs only when asked for (or suggested), not on every "should I". The Council reads the material it reviews and cites specific parts of it, notes each persona's position independently before the debate (with subagents when the stakes are high), never invents numbers or sources, writes in the user's language, has calibration rows for reviewing artifacts and security decisions, and ends the verdict with a BASIS line that caps confidence at what was actually examined.
 
 ## Eoghan Henn / rebelytics.com
 

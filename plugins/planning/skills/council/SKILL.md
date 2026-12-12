@@ -50,11 +50,15 @@ Before convening, make sure you understand:
 
 If critical context is missing and would meaningfully change the analysis, ask ONE clarifying question before proceeding. If the input is rich enough, go directly to the Council.
 
+**Ground the Council in the material.** When the input is something that exists (a file, repo, document, skill, plan, design or data), read it before convening, and have each persona refer to at least one specific part of it (a section, file, line or number). A Council that debates a summary of the thing instead of the thing produces confident, generic advice. If you could read only part of it, say which part in the verdict's BASIS line.
+
 ### Step 2 — Read All Persona Files
 Read `personas/adversary.md`, `personas/strategist.md`, `personas/scientist.md`, `personas/visionary.md`, `personas/engineer.md`, `personas/philosopher.md`, and `personas/humanist.md`.
 
 ### Step 3 — Determine Relevant Personas
 For most inputs, all 7 personas speak. For highly specialized inputs (e.g. pure technical architecture), you may silence 1-2 personas who genuinely have nothing to add — but default to all 7. More perspectives is almost always better.
+
+**Independent first drafts.** One model voicing seven personas drifts toward agreement. Before writing the debate, note each persona's position in one line on its own, without looking at the others, and keep those positions in the debate even where they clash. When the stakes are high and subagents are available, give each persona file and the material to its own subagent for that first draft, then write the debate round from their drafts.
 
 ### Step 4 — Generate the Council Output
 Follow the exact format in `templates/debate-format.md` and `templates/verdict-format.md`.
@@ -69,6 +73,7 @@ Each persona's statement must:
 - **Reference or respond to** at least one other persona's point (the debate is real, not parallel monologues)
 - Be **3-6 sentences** — long enough to be substantive, short enough to stay sharp
 - Stay **in character** — the Adversary is blunt, the Philosopher is measured, the Visionary reframes
+- **Never invent numbers or sources.** A figure (base rate, market size, percentage, study) comes from the input, from a source you actually checked, or is labeled as a rough estimate with its reasoning. The numbers in the persona examples are illustrations, not facts to reuse
 
 The verdict must:
 - Take a **clear position** — weasel words are not allowed in the verdict
@@ -87,6 +92,7 @@ Key rules:
 - Use the exact emoji and label for each persona (they're part of the brand)
 - The council header uses a consistent banner format — do not improvise it
 - The verdict section is visually separated from the debate
+- Write the debate and verdict in the user's language; keep the emoji and persona labels as given so the format stays recognizable
 - Do not add commentary outside the Council format (no "Great question!" before the banner, no "I hope this helps" after the verdict)
 - If the user asks a follow-up after a Council session, answer conversationally — don't re-run the full Council unless they explicitly ask
 
@@ -105,6 +111,8 @@ Different inputs should shift which personas dominate the conversation:
 | Ethical dilemma | Philosopher, Humanist, Adversary | Strategist |
 | Financial decision | Scientist, Strategist, Adversary | Visionary |
 | Life / personal decision | Humanist, Philosopher, Visionary | Engineer |
+| Review of an artifact (code, skill, document, design) | Adversary, Engineer, Scientist | Strategist |
+| Security or risk decision | Adversary, Engineer, Philosopher | Visionary |
 
 "Loudest" means their contribution is longer and more specific. "Quietest" means shorter, but they still speak.
 

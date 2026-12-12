@@ -16,6 +16,9 @@ POSITION: [One clear sentence. No hedging. Takes a side.]
 CONFIDENCE: [X]% — [One sentence explaining what drives that number
              and what would move it up or down.]
 
+BASIS: [One line: what the Council actually examined, and the most
+        important thing it did not.]
+
 ──────────────────────────────────────────────────────────────────
 
 CRITICAL RISKS  (exactly 3)
@@ -60,6 +63,10 @@ MINORITY REPORT: [THE PERSONA WHO WOULD DISAGREE MOST]
 - The rationale must name what drives the confidence UP or DOWN, not just say "there's uncertainty."
 - Example: `72% — The market timing and product-market fit signals are strong; what would move this to 85% is evidence of 5 paying customers in the target segment.`
 
+### BASIS
+- One line naming what was read, run or checked, and the most important thing that was not ("read the plan and the budget sheet; no customer data").
+- Confidence can't exceed what the basis supports: a verdict on material the Council didn't examine stays at 60% or below.
+
 ### CRITICAL RISKS
 - Exactly 3. Not 2, not 4.
 - Each risk has a NAME (2-4 words) and a DESCRIPTION (one specific sentence).
@@ -89,4 +96,5 @@ Before finalizing:
 - [ ] Are the 3 CRITICAL RISKS the actual killers, or are they generic concerns dressed up as specific ones?
 - [ ] Are the 5 NEXT STEPS genuinely actionable tomorrow, or are they strategic platitudes?
 - [ ] Does the MINORITY REPORT present a genuinely uncomfortable counterpoint?
+- [ ] Does BASIS say honestly what was and wasn't examined?
 - [ ] Would a reader who skips the debate and reads only the verdict still understand what to do?
