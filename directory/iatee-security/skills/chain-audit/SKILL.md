@@ -1,99 +1,132 @@
 ---
 name: chain-audit
-description: Whole-repo security audit that hunts exploit chains, not single bugs - maps trust boundaries, collects small quirks, links them into paths to admin, secrets, other users' data or code execution, proves each with a local test, fixes the cheapest link and adds a CI security baseline. Writes SECURITY-AUDIT.md; rerun to audit only what changed.
-argument-hint: "[path, service or 'diff'; default: the whole repo] [--report-only]"
+description: Deep, layered security audit of a whole repo - threat model, every security domain (identity, data and crypto, privacy, abuse, runtime, supply chain, operations, AI agents), exploit chains that link small quirks into a way in, local proofs, fixes, a CI and runtime baseline, and an OWASP ASVS coverage score. Uses vibe-security and vibesec for the code-level basics. Writes SECURITY-AUDIT.md; reruns audit only what changed.
+argument-hint: "[path, service or 'diff'] [--quick | --deep] [--report-only]"
 disable-model-invocation: true
 ---
 
 # Chain audit
 
-Modern breaches rarely come from one obvious hole. They come from three harmless-looking quirks in a row: a proxy and an app that parse the same request differently, an internal route that trusts a header, a debug flag left on. Each one alone is "low". Together they are admin access through an unrelated subsystem.
+High security is not the absence of known bugs. It is: you know what you protect and from whom, every security domain was checked against a standard, the bugs that remain can't be chained into a way in, and when something still goes wrong you notice and recover. This skill checks all four.
 
-This skill audits a repository the way an attacker with time (or an AI model) would: collect every quirk, then link them. It complements `vibe-security` and `vibesec`, which catch the common single holes; if they are installed, use them for step 3's baseline.
+It works with the other skills in this plugin instead of repeating them:
+
+| Layer | Who does it |
+|---|---|
+| Common holes in AI-built apps (keys, open tables, client-side trust) | `vibe-security`, run in step 4 |
+| Code-level web rules (IDOR, XSS, CSRF, SSRF, uploads, injection) | `vibesec`'s references, read in step 5 and followed for every fix |
+| Threat model, the domains around the code, chains, operations, coverage | this skill |
+
+If those skills aren't installed, do their part from [references/web-platform.md](references/web-platform.md) and [references/chains.md](references/chains.md), and say so in the report.
 
 ## Ground rules
 
 - Only the user's own code and their own local or test environment. Never send attack traffic to production, third-party services or anything the user doesn't own. Proofs are local tests.
-- Never print a secret. Write `sk_live_…a1F` (first chars and last three) and the file and line.
-- Evidence or it didn't happen: every finding is **Confirmed** (a test or command shows it), **Plausible** (code path traced, not run) or **Hardening** (no path found, but a link that makes future chains easy). Don't call anything Confirmed without the output.
-- A finding the user already accepted in `SECURITY-AUDIT.md` (status `accepted`) is not reported again unless its code changed.
+- Never print a secret. Write `sk_live_…a1F` (first chars and last three) with file and line.
+- Evidence or it didn't happen. Every finding is **Confirmed** (a test or command shows it), **Plausible** (path traced, not run) or **Hardening** (no exploit path, but it weakens a layer). Never Confirmed without the output.
+- Findings marked `accepted` in `SECURITY-AUDIT.md` are not reported again unless their code changed.
+- Not legal advice: privacy findings say what the law asks in general and when to ask a professional.
 
-## 1. Scope and mode
+## Depth
 
-- Argument is a path or service: audit that, but still map how it is reached from outside.
-- Argument is `diff`, or `SECURITY-AUDIT.md` exists with an `audited-commit:` line: audit only what changed since that commit (`git diff <commit>..HEAD`), plus every chain from the last report whose links the diff touched.
-- `--report-only`: do steps 1 to 6 and write the report, change no code.
-- Otherwise: everything. Check the working tree is clean first; if not, ask the user to commit or stash so each fix can be undone on its own.
-- If the clone is shallow (`git rev-parse --is-shallow-repository`), fetch enough history for the secret scan in step 3, or say the history scan was skipped.
+Pick the depth from the argument; without one, use **standard**. Say which in one line before starting.
 
-## 2. Map the attack surface
+| | `--quick` | standard | `--deep` |
+|---|---|---|---|
+| For | a weekend project, a first pass | anything with users or personal data | money, health, many users, admin over infrastructure |
+| ASVS target | Level 1 | Level 2 | Level 3 for the critical paths |
+| Threat model | assets and boundaries only | STRIDE per boundary | STRIDE plus attacker profiles and abuse cases |
+| Domains (step 5) | identity, secrets, web basics | all | all, plus fuzzing and a crypto review |
+| Proofs | top chains | every chain | every chain, plus fuzzing of parsers |
+| Verification | rerun scans | rerun plus a red-team subagent on the fixes | the same, plus a restore test and an incident drill on paper |
 
-Write this map before hunting; chains are found on the map, not in single files. Keep it in the report.
+## 1. Scope
 
-1. **Stack and runtime:** languages, frameworks, `package.json`/`*.csproj`/`requirements.txt`/`go.mod`, Dockerfiles, compose files, reverse proxy (Traefik, Caddy, nginx, Coolify), hosting, cron, CI workflows.
-2. **Entry points:** every way data gets in. HTTP routes (list them from the router, not from memory), webhooks, WebSockets, MCP tools, LLM prompts and tool results, file uploads and imports, queue consumers, CLI args, env vars, scheduled jobs that read external data, CI triggers (`pull_request_target`, `issue_comment`, `workflow_run`).
-3. **Assets:** what an attacker wants. Admin or other users' accounts, secrets and tokens (including CI secrets and deploy keys), personal data, money or credits, the host (shell, Docker socket, Proxmox or cloud API), the build and release pipeline.
-4. **Trust boundaries:** every place one component believes another without checking. Proxy to app, app to database, service to service on a private network, frontend to API, LLM output to tool call, CI to deploy, container to host. For each, write what the inner side assumes (e.g. "API assumes `X-User-Id` was set by the gateway").
+- A path or service: audit that, but still map how it is reached from outside.
+- `diff`, or `SECURITY-AUDIT.md` has an `audited-commit:` line: audit `git diff <commit>..HEAD` plus every chain and domain finding the diff touches. Redo the threat model only if a boundary or asset changed.
+- `--report-only`: change no code.
+- Otherwise check the working tree is clean; if not, ask the user to commit or stash so each fix can be undone on its own.
+- Shallow clone: fetch enough history for the secret scan, or note that it was skipped.
 
-Draw it as a small text graph: `internet -> Traefik -> app:3000 -> postgres`, with every boundary marked.
+## 2. Map
 
-## 3. Baseline scan
+Write this before hunting; everything later hangs on it. It goes into the report.
 
-Cheap automated passes first, so the manual work goes to chains. Run what the stack supports and is installable; say which ran.
+1. **Stack and runtime:** languages, frameworks, dependency manifests, Dockerfiles, compose, reverse proxy, hosting, cron, CI, external services (payments, mail, AI APIs, OAuth providers).
+2. **Entry points:** every way data gets in. Routes (listed from the router, not from memory), webhooks, WebSockets, MCP tools, LLM inputs and tool results, uploads and imports, queues, CLI args, scheduled jobs reading external data, CI triggers.
+3. **Assets:** accounts and admin, secrets and tokens (CI and deploy keys too), personal data by category, money or credits, the host and the pipeline. Mark which are personal data in the legal sense.
+4. **Trust boundaries:** every place one component believes another. For each, what the inner side assumes.
+5. **Roles:** every kind of user and service identity, and what each may do. This becomes the authorization matrix in step 5.
 
-- Secrets in the tree **and the history:** `gitleaks git --redact` (or `gitleaks detect --redact`), else `git log -p` grepped for key patterns. A key in an old commit is still leaked if the repo is or becomes public: it must be rotated, not just deleted.
-- Dependencies: `npm audit --omit=dev`, `pip-audit`, `dotnet list package --vulnerable --include-transitive`, `govulncheck ./...`. Only report advisories whose vulnerable function is reachable, or say "reachability not checked".
-- Static analysis: `semgrep scan --config auto` if available.
-- Containers and IaC: `trivy fs .` (and `trivy config .`).
-- CI workflows: `zizmor .github/workflows` if available, else read them with [references/ci-baseline.md](references/ci-baseline.md)'s checklist.
-- If `vibe-security` or `vibesec` is installed, run its checklist now for the single-bug classics.
+Draw it as a text graph: `internet -> Traefik -> app:3000 -> postgres`, boundaries marked.
 
-Every result goes into the primitive list in step 4, not straight into the report.
+## 3. Threat model
 
-## 4. Collect primitives
+Follow [references/threat-model.md](references/threat-model.md): who would attack this and why, STRIDE per trust boundary, abuse cases for the features that move money, data or privileges. The output is a short ranked list of threats; steps 5 and 6 must answer each one with a finding, a control that blocks it, or "not covered".
 
-Walk each boundary from the map and collect **primitives**: small capabilities an attacker gains. Most are not bugs on their own. Examples: "can make the server fetch any URL", "can set a field the UI never sends", "error page shows the stack trace", "proxy and app disagree on path `/admin/..;/`", "uploads land under the web root", "an LLM reads user-controlled text and can call tools".
+## 4. Baseline scans
 
-Use [references/chains.md](references/chains.md) for the primitive classes and how they combine, and [references/stacks.md](references/stacks.md) for the quirks of the stack in front of you. Read only the sections that match the map.
+Run what the stack supports and is installable; say which ran and which didn't.
 
-Record each primitive as one line: `P7 | SSRF via /api/preview?url= | gives: GET to any internal host, response body returned | precondition: logged in`.
+- Secrets in tree **and history:** `gitleaks git --redact`. A key that was ever committed must be rotated, not just deleted.
+- Dependencies: `npm audit --omit=dev`, `pip-audit`, `dotnet list package --vulnerable --include-transitive`, `govulncheck ./...`. Report advisories as reachable or "reachability not checked".
+- Static analysis: `semgrep scan --config auto`.
+- Containers and IaC: `trivy fs .` and `trivy config .`.
+- CI: `zizmor .github/workflows`.
+- `vibe-security`'s audit, if installed.
 
-## 5. Build chains
+Every result becomes a finding or a primitive for step 6, not a raw paste.
 
-Work backwards from each asset in the map:
+## 5. Domain deep-dives
 
-1. What would an attacker need to reach it? (e.g. "an admin session", "a request from 127.0.0.1", "write to a file the app later imports".)
-2. Which primitive, or pair of primitives, provides that need? Repeat until you reach something the internet can do with no preconditions, or you run out.
-3. Write the chain: `internet -> P3 (no auth) -> P7 (SSRF) -> P2 (admin API trusts localhost) -> admin`.
+Go through each domain with its reference. Read only the sections that apply to the map; for `--quick`, only identity, secrets and web basics. Each domain ends with its findings and its ASVS chapters marked in the coverage matrix (step 9).
 
-Rank chains by impact first, then by how few preconditions they need. A two-link chain from the internet to code execution outranks any single "high" from a scanner.
+| Domain | Reference | Also read |
+|---|---|---|
+| Identity and access: login, MFA, recovery, sessions, tokens, OAuth, the authorization matrix | [identity-access.md](references/identity-access.md) | vibesec `auth-and-access.md` |
+| Data and crypto: secrets lifecycle, encryption, hashing, keys, personal data, privacy law, retention, backups | [data-crypto.md](references/data-crypto.md) | |
+| Web and API platform: headers, CSP, CORS, cookies, API design, input and output handling | [web-platform.md](references/web-platform.md) | vibesec `client-and-browser.md`, `server-and-data.md`, `urls-files.md` |
+| Abuse and resilience: business logic, rate limits, resource exhaustion, cost, availability | [abuse-resilience.md](references/abuse-resilience.md) | |
+| Runtime and infrastructure: containers, hosts, network, TLS, homelab | [runtime-ops.md](references/runtime-ops.md) sections 1-3 | [stacks.md](references/stacks.md) |
+| Supply chain and CI | [ci-baseline.md](references/ci-baseline.md) | |
+| AI and agents: prompt injection, tool reach, output handling, cost | [ai-agents.md](references/ai-agents.md) | |
+| Operations: logging, detection, backups and restore, incident response | [runtime-ops.md](references/runtime-ops.md) sections 4-6 | |
 
-For a large repo or a long list of primitives, give the map and the primitive list to a fresh subagent and ask it only for chains to the top assets; compare with yours. A second reader that didn't build the map finds links you assumed away.
+Stack-specific traps for every domain are in [references/stacks.md](references/stacks.md).
 
-## 6. Prove
+## 6. Chains
 
-For each chain worth fixing, write the smallest local proof:
+Single findings are only half the picture. Collect every quirk from steps 4 and 5 as a **primitive** (`P7 | SSRF via /api/preview?url= | gives: GET to internal hosts, body returned | needs: login`), including the "low" ones, then work backwards from each asset: what would an attacker need, which primitives provide it, until you reach the internet or run out. Primitive classes and chain recipes are in [references/chains.md](references/chains.md).
 
-- Preferably a test in the project's own framework (an integration test that sends the crafted request, a unit test that feeds the parser both inputs). It should **fail now** (the attack works) and pass after the fix. It stays in the repo as a regression test.
-- Otherwise a script under `security/poc/` that runs only against `localhost` or a test container, with a comment saying so.
-- Mark the chain Confirmed only with the test output in hand. If a link can't be shown locally (needs the real proxy, a cloud metadata service), mark it Plausible and say which link is unproven.
+Rank chains by impact, then by how few preconditions they need. For standard and deep, give the map and primitive list to a fresh subagent and ask only for chains to the top assets; merge its chains with yours.
 
-## 7. Fix
+## 7. Prove
+
+- Each chain and each High or Critical finding gets the smallest local proof, preferably a test in the project's own framework that **fails while the attack works** and passes after the fix (use the `tdd` skill if installed). It stays as a regression test.
+- Otherwise a script under `security/poc/` that only targets `localhost` or a test container.
+- `--deep`: fuzz each custom parser or validator found in the map (property-based tests with fast-check, Hypothesis or FsCheck; or the language's fuzzer) for at least a few minutes, and turn any crash into a test.
+- A link that can't be shown locally stays Plausible, with the unproven link named.
+
+## 8. Fix
 
 Unless `--report-only`:
 
-- **Break the cheapest link, then fix the root.** Usually one link is a one-line fix (remove the header trust, turn off debug, normalize the path once). Fix it, then fix the class: validate at the boundary with a schema, one parser for each format, authorization checked at the resource, least-privilege credentials.
-- One commit per chain, message `security: <what was possible> (<chain id>)`, with its proof test in the same commit.
-- Rotate, don't just delete, any secret that was ever committed or exposed. Tell the user exactly which keys to rotate where; you can't do it for them.
-- Ask before changes that need a decision or touch production config: rotating keys, changing auth flows, breaking an API, DNS or firewall changes.
-- After the fixes, rerun the proofs and the baseline scan.
+- Follow `vibesec`'s rules for every code change.
+- **Break the cheapest link, then fix the class:** validation at the boundary, one parser per format, authorization at the resource, least-privilege credentials, secure defaults.
+- One commit per chain or finding: `security: <what was possible> (<id>)`, with its proof test.
+- Rotate exposed secrets; tell the user exactly which and where, since you can't.
+- Ask before decisions or production changes: key rotation, auth flow changes, API breaks, DNS, firewall, data deletion.
+- Add the missing pipeline pieces from [references/ci-baseline.md](references/ci-baseline.md) and runtime settings from [references/runtime-ops.md](references/runtime-ops.md) as their own commits.
 
-## 8. Harden the pipeline
+## 9. Verify
 
-If the repo lacks them, add (as their own commit) the pieces from [references/ci-baseline.md](references/ci-baseline.md): a security workflow (secret scan, dependency audit, static analysis, container scan, workflow lint), Dependabot or Renovate with grouped updates, and least-privilege `permissions:` on every workflow. Pin every third-party action to a full commit SHA resolved now, never a tag from memory. Skip what is already there and say so.
+- Rerun every proof and the baseline scans.
+- Standard and deep: hand the diff of the fixes and the chain list to a fresh subagent with one job, "bypass these fixes", and fix what it finds. A fix is done when the red team can't get through it.
+- Fill the coverage matrix from [references/coverage.md](references/coverage.md): every ASVS chapter for the target level marked covered, finding open, not applicable (with reason) or not checked. "Not checked" is allowed but never hidden.
+- Deep: walk through a restore from backup and a "key leaked" incident on paper using [runtime-ops.md](references/runtime-ops.md) section 6; record the gaps.
 
-## 9. Report
+## 10. Report
 
-Write or update `SECURITY-AUDIT.md` at the repo root with [references/report.md](references/report.md)'s template, including the `audited-commit:` line so the next run can audit the diff. If the repo is public and Confirmed chains are not yet fixed, don't commit the report; leave it uncommitted and tell the user (an open report is a recipe).
+Write or update `SECURITY-AUDIT.md` with [references/report.md](references/report.md)'s template, including `audited-commit:`, the depth, the threat list with how each is answered, and the scorecard. If the repo is public and Confirmed findings are still open, leave the report uncommitted and tell the user.
 
-Finish in chat with five lines at most: how many chains by severity, what was fixed, what needs the user (keys to rotate, decisions), and the one thing to do next.
+Finish in chat with five lines at most: the scorecard line, what was fixed, what needs the user (keys, decisions, repository settings), and the single most valuable next step.

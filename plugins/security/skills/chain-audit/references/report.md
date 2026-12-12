@@ -1,6 +1,6 @@
 # SECURITY-AUDIT.md template
 
-Keep it short enough to read in five minutes. Newest audit on top; older audits move under "History" as one line each.
+Readable in five minutes, with the details below the fold. Newest audit on top; older audits become one line each under "History".
 
 ````markdown
 # Security audit
@@ -8,18 +8,21 @@ Keep it short enough to read in five minutes. Newest audit on top; older audits 
 audited-commit: <full SHA of HEAD when the audit ran>
 date: <YYYY-MM-DD>
 scope: <whole repo | path | diff since <sha>>
+depth: <quick | standard | deep> (ASVS L<1|2|3>)
 mode: <fix | report-only>
 
-## Summary
+## Scorecard
 
-| Severity | Chains | Fixed | Open |
-|---|---|---|---|
-| Critical | 0 | 0 | 0 |
-| High | 0 | 0 | 0 |
-| Medium | 0 | 0 | 0 |
-| Hardening | 0 | 0 | 0 |
+ASVS L2: 12/16 chapters covered, 3 open, 1 not checked · chains: 0 critical, 1 high open · threats: 9/10 answered
 
-**Needs you:** <keys to rotate and where, decisions to make, repo settings to turn on. "Nothing" if nothing.>
+| Severity | Chains | Findings | Fixed | Open |
+|---|---|---|---|---|
+| Critical | 0 | 0 | 0 | 0 |
+| High | 1 | 2 | 2 | 1 |
+| Medium | 0 | 4 | 3 | 1 |
+| Hardening | - | 6 | 4 | 2 |
+
+**Needs you:** <keys to rotate and where, decisions, repository settings to turn on, legal questions. "Nothing" if nothing.>
 
 ## Attack surface
 
@@ -28,41 +31,58 @@ internet -> <proxy> -> <app> -> <db>
                          \-> <external APIs>
 ```
 
-- Entry points: <count and the notable ones>
-- Assets: <what's worth stealing>
-- Trust boundaries: <each, with what the inner side assumes>
+- Entry points, assets (personal data marked), trust boundaries with what each assumes, roles.
+
+## Threats
+
+| ID | Threat | Impact | Likelihood | Answered by |
+|---|---|---|---|---|
+| T1 | ... | High | High | C1 (fixed) |
 
 ## Chains
 
-### C1 - <what an attacker gets, in plain words> - Critical - Confirmed - fixed in <short sha>
+### C1 - <what an attacker gets, in plain words> - High - Confirmed - fixed in <short sha>
 
 `internet -> P3 -> P7 -> P2 -> admin`
 
 | Link | Where | What it gives |
 |---|---|---|
 | P3 | `src/api/preview.ts:42` | unauthenticated URL fetch |
-| P7 | `src/api/preview.ts:51` | follows redirects to internal hosts |
-| P2 | `src/admin/routes.ts:12` | admin API trusts requests from localhost |
 
 **Proof:** `tests/security/c1-ssrf-admin.test.ts` (failed before the fix, passes now).
-**Fix:** <the link broken, and the root-cause fix>.
+**Fix:** <link broken and root-cause fix>.
+**Red team:** <bypass attempts on the fix and their result>.
 **Status:** fixed | open | accepted (<reason, who, date>)
 
-## Hardening
+## Findings by domain
 
-- H1 - <link that makes future chains easy, e.g. "stack traces in production"> - `file:line` - fixed | open
+### Identity and access
+- F1 - <title> - High - Confirmed - `file:line` - fixed in <sha> | open | accepted
+
+Authorization matrix: <link to the test file, or the table>.
+
+### Data and crypto · Web and API · Abuse and resilience · Runtime · Supply chain and CI · AI and agents · Operations
+<same format; "No findings" or "n/a (reason)" where so>
+
+## Coverage
+
+<the matrix from coverage.md>
 
 ## Baseline scans
 
 | Tool | Ran | Result |
 |---|---|---|
 | gitleaks (history) | yes | 0 findings |
-| npm audit | yes | 2 high, not reachable (why) |
-| semgrep | no | not installed |
+
+## Operations
+
+- Backups: <what, where, last tested restore and its duration>
+- Detection: <what is logged and alerted>
+- Incident plan: <path to docs/incident.md, gaps from the drill>
 
 ## History
 
-- <date> <sha> - <n> chains, <n> fixed
+- <date> <sha> <depth> - <scorecard line>
 ````
 
-Severity: **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data or money. **Medium** = needs unusual preconditions or gives limited impact. **Hardening** = no complete chain found.
+Severity: **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.

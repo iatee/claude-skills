@@ -1,4 +1,14 @@
-# CI security baseline
+# Supply chain and CI baseline
+
+## Supply chain checklist
+
+- [ ] A lockfile is committed and CI installs from it (`npm ci`, `pip install --require-hashes` or `uv sync --locked`, `dotnet restore --locked-mode` with `RestorePackagesWithLockFile`).
+- [ ] New dependencies are reviewed before merging: real package name (typosquats), maintainers and age, install scripts, whether a smaller or standard-library option exists. Fewer dependencies is a security control.
+- [ ] Install scripts off where the stack allows (`npm ci --ignore-scripts`, then run the few needed ones explicitly).
+- [ ] Dependabot or Renovate configured (below), including for GitHub Actions and Docker base images.
+- [ ] `--deep`: an SBOM is produced for releases (`trivy fs --format cyclonedx --output sbom.json .` or `syft`), and release artifacts or images carry provenance (`actions/attest-build-provenance`, verified with `gh attestation verify`).
+- [ ] Repository settings (tell the user; code can't change them): branch protection or a ruleset on `main` requiring the Security workflow and blocking force pushes; secret scanning with push protection; Dependabot alerts; private vulnerability reporting for public repos; 2FA on the GitHub account.
+- [ ] `--deep`: the OpenSSF Scorecard (`ossf/scorecard-action`, or `scorecard --repo=github.com/OWNER/REPO` locally) for a second opinion on repository hygiene.
 
 ## Workflow checklist
 

@@ -1,0 +1,41 @@
+# Web and API platform
+
+vibesec's `client-and-browser.md`, `server-and-data.md` and `urls-files.md` hold the code-level rules for XSS, CSRF, CORS, injection, SSRF, uploads and parsers. Read those for the code. This file is the platform-wide checklist, and the fallback when vibesec isn't installed.
+
+## 1. Response headers
+
+Check the real responses (local `curl -sI`), not only the config:
+
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (add `preload` only once every subdomain is HTTPS).
+- `Content-Security-Policy`: a strict policy with nonces or hashes and `'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` (or the sites allowed to frame). No `'unsafe-inline'` for scripts. Start with `Content-Security-Policy-Report-Only` if unsure.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` turning off unused features, `Cross-Origin-Opener-Policy: same-origin`.
+- `Cache-Control: no-store` on responses with personal data or tokens.
+- No `X-Powered-By`, `Server` versions or framework banners.
+
+## 2. Cookies and CORS
+
+- Cookie flags: see identity-access.md section 4.
+- CORS: an explicit allowlist; never reflect the request `Origin` together with `Access-Control-Allow-Credentials: true`; `null` origin not allowed.
+- CSRF: `SameSite` cookies plus a token or `Origin` check on state-changing requests with cookie auth.
+
+## 3. API surface
+
+- Every endpoint documented somewhere (OpenAPI, router listing) matches the authorization matrix; no undocumented "internal" routes on the public host.
+- Input validated by a schema at the boundary (zod, pydantic, FluentValidation, DataAnnotations), unknown fields rejected, sizes and lengths bounded.
+- Output shaped by DTOs or response models: never serialize whole ORM objects (password hashes, tokens, internal flags leak).
+- Pagination limits enforced server-side; no "limit=100000".
+- GraphQL: depth and cost limits, introspection off in production if not needed, authorization in resolvers.
+- Versioned or deprecated endpoints still enforce today's checks (old `/v1/` routes often don't).
+- Errors: one opaque format for callers, full details only in server logs.
+
+## 4. Output and rendering
+
+- Templates auto-escape; every escape hatch (`dangerouslySetInnerHTML`, `|safe`, `bypassSecurityTrust*`, `Html.Raw`, `v-html`) is listed and justified.
+- User-supplied Markdown rendered with a sanitizer (DOMPurify or equivalent) and with remote images considered (tracking, exfiltration).
+- User uploads served from a separate origin or with `Content-Disposition: attachment` and a safe `Content-Type`.
+
+## 5. Single-bug classics (fallback without vibesec)
+
+For each, trace from input to sink: SQL/NoSQL/command/template injection, XSS (stored, reflected, DOM), CSRF, SSRF, open redirect, path traversal, XXE, insecure deserialization, IDOR, mass assignment, file upload type and size checks.
+
+ASVS chapters: Encoding and Sanitization, Validation and Business Logic, Web Frontend Security, API and Web Service, File Handling, Secure Communication.
