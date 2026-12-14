@@ -37,6 +37,7 @@ A component trusts a request because of where it seems to come from.
 - Headers the edge is supposed to set: `X-User-Id`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Original-URL`. If the app reads them and the proxy doesn't strip incoming copies, the client sets them.
 - `127.0.0.1` or private-network checks guarding admin, metrics, debug or internal APIs.
 - Services on a Docker network or tailnet with no auth "because it's internal".
+- Inverse checks: "internal" decided by the absence of a header the proxy adds. Any SSRF or a direct port reaches it.
 - Ports published by Docker that bypass the host firewall and the proxy (`ports: "5432:5432"` is reachable from outside even with ufw on).
 
 **Gives:** an identity or privilege level for free. **Joins:** usually the last link, after SSRF or a header bypass.

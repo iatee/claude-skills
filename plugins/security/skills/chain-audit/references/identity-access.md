@@ -10,7 +10,7 @@ The single most valuable check. Build a table from the router and the roles in t
 |---|---|---|---|---|---|
 | `GET /api/tasks/:id` | 401 | 200 | **404** | 200 | - |
 
-Generated REST layers (finale, json-server, Django REST viewsets, Rails scaffolds, Supabase or PostgREST tables, Spring Data REST) don't appear in the router as handlers: expand each generated resource into its verbs for list and item (GET, POST, PUT/PATCH, DELETE) and mark the middleware or policy that guards each. A verb with no guard is a finding; in practice this is where most authorization holes hide.
+Generated REST layers (finale, json-server, Django REST viewsets, Rails scaffolds, Supabase or PostgREST tables, Spring Data REST) don't appear in the router as handlers: expand each generated resource into its verbs for list and item (GET, POST, PUT/PATCH, DELETE) and mark the middleware or policy that guards each. A verb with no guard is a finding; in practice this is where most authorization holes hide. Write one row per resource and verb with the exact line of its guard before reading any handler. Watch for path-matching gaps: in Express, `app.use('/api/x', guard)` covers sub-paths but `app.get('/api/x/:id', guard)` doesn't cover the list route; in Spring the first matching `requestMatchers` wins.
 
 Then verify each cell in code, and for standard and deep with tests: one parametrized test per row that calls the route as each role and asserts the expected status. Look especially for:
 
@@ -63,5 +63,7 @@ Account takeover usually happens here, not at login.
 - Service-to-service calls authenticate even on private networks.
 - Webhooks from you to others are signed; webhooks to you are verified (vibesec covers how).
 - Cron and internal jobs: endpoints protected by a secret or not exposed at all.
+- **Auth delegation between services:** for each service, write down who decides "authenticated" and where it reads the user id. A service that asks another one "is this token valid?" and then decodes the token itself inherits every flaw of the deciding service, and reads claims nobody verified. The deciding endpoint must not be a public oracle anyone can query.
+- **Internal by absence:** code that treats a request as internal because a header the proxy adds is missing (`X-Forwarded-Host`, `X-Forwarded-For`) is reachable by any SSRF or by a direct port.
 
 ASVS chapters: Authentication, Session Management, Authorization, Self-contained Tokens, OAuth and OIDC.

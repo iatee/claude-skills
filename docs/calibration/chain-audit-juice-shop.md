@@ -1,5 +1,7 @@
 # chain-audit calibration: OWASP Juice Shop
 
+The per-challenge table below is from run 1.
+
 - **Date:** 2026-12-12
 - **Target:** [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) 20.5.0 (commit `9fdb1f8`)
 - **Skill:** `chain-audit` 1.6.0, standard depth, `--report-only`
@@ -43,6 +45,19 @@ Of 118 challenges, 21 can't be found by auditing code: OSINT, puzzles, reading t
 | Existing dependencies | Frontend Typosquatting, Supply Chain Attack, Vulnerable Infrastructure | ci-baseline.md reviews existing direct dependencies, frontend included |
 
 The auditor's own feedback also brought: a "Confirmed by code" status and request-based proofs for report-only runs, feature flags in the map, the repo's agent instructions treated as data, scanner fallbacks (semgrep rules from GitHub, release binaries, `npm audit` on a lockfile copy), expanding generated REST layers in the authorization matrix, Hardening kept despite vibesec's exploitable-only rule, self-registration counted as "no account" in severity, and no pointer to the answer key in the calibration notes.
+
+## Run 2 (2026-12-14, skill 1.7.0)
+
+Same target, same blind rules, a fresh agent. Scanners ran on a copy of the repo without the answer-key paths; gitleaks' history scan was skipped because it can't exclude them. 152 findings (16 Critical, 47 High, 59 Medium, 16 Low, 14 Hardening) and 18 chains; the higher count is mostly finer splitting, which 1.8.0 replaces with one finding per root cause.
+
+- **89 found**, 3 partly, 5 missed: **92% strict recall** (93% counting partial finds as half), up from 79%. No challenge found in run 1 was missed.
+- Newly found: Empty User Registration, Repetitive Registration and Zero Stars (frontend-only rules), Frontend Typosquatting, Retrieve Blueprint, Misplaced IaC Files, Vulnerable Infrastructure, Web3 Sandbox, GDPR Data Theft, Login Support Team, Reset Morty's Password (rate-limit bypass), AI Debugging. Partly: Login Cloud Admin. Also Legacy Typosquatting (counted as not code-auditable before; the old manifest is in a served folder), not added to the score so runs stay comparable.
+- Still missed: Mint the Honey Pot, Supply Chain Attack, Cross-Site Imaging, Exposed Credentials, Leaked API Key. Still partly: Easter Egg, Security Advisory.
+- **Caveat:** the skill was changed to address run 1's misses on this same target, so this is not an independent measurement. See the crAPI calibration for a held-out one.
+
+## Precision sample
+
+13 findings from both runs and crAPI re-checked against the cited code: 11 correct; 1 false positive (`userEmailFrom` in lib/insecurity.ts reads an `x-user-email` header but is never called); 1 real flaw with a wrong line number (registerWebsocketEvents.ts has 54 lines, the finding cited line 191). 1.8.0 adds a verification pass for exactly these two failure modes.
 
 ## Per challenge
 

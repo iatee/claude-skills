@@ -35,7 +35,7 @@ Chapters of ASVS 5.0, with the step of this skill that covers each:
 | Security Logging and Error Handling | runtime-ops | |
 | WebRTC | only if the app uses it | |
 
-Statuses: **covered** (checked in the repo, no open finding), **open** (finding ids), **verify on server** (depends on settings outside the repo, listed in the report), **n/a** (with reason, e.g. "no OAuth"), **not checked** (with reason). A chapter that is partly verify-on-server is never "covered" until the user confirms those checks.
+Statuses: **covered** (checked in the repo, no open finding), **open** (finding ids), **verify on server** (depends on settings outside the repo, listed in the report), **n/a** (with reason, e.g. "no OAuth"), **not checked** (with reason). A chapter that is partly verify-on-server is never "covered" until the user confirms those checks. Without the requirement text (ASVS unreachable), a chapter can be open or not checked, never covered.
 
 ## Scorecard
 
@@ -51,4 +51,10 @@ The score is only as good as the auditor's recall. To measure it, a maintainer r
 
 If the ASVS document can't be fetched (offline, blocked network), use chapter names only and say so in the coverage header.
 
-Last calibration, 2026-12-12: OWASP Juice Shop 20.5.0, standard depth, report-only, static review, Claude Opus 5.5. 97 of 118 challenges are findable in code: 77 found, 7 partly, 13 missed, so 79% strict recall (83% counting partial finds as half). All 14 injection and all 9 XSS challenges were found; the misses were rules enforced only in the frontend, files and credentials reachable as static content or in the frontend bundle, and suspicious existing dependencies. Steps 2, 4 and 5 now cover those. Details: `docs/calibration/chain-audit-juice-shop.md` in the skills repository.
+Calibration so far (Claude Opus 5.5, standard depth, report-only, static, blind to answer keys; details in `docs/calibration/` in the skills repository):
+
+- OWASP Juice Shop 20.5.0, first run (skill 1.6.0): 77 of 97 code-findable challenges found, 7 partly (79% strict).
+- Same target, after tuning on those misses (skill 1.7.0): 89 found, 3 partly, 5 missed (92% strict). Tuned on this target, so not an independent measure.
+- OWASP crAPI, held out (skill 1.7.0, nothing tuned for it): 17 of 18 challenges found, 1 partly, all four JWT forgery paths.
+- Precision sample of 13 cited findings: 11 correct, 1 dead-code false positive, 1 wrong line number; the verification pass in step 7 now targets both.
+- Both targets are famous and likely in training data, and real code has quieter bugs: treat these as upper bounds, and re-measure after changes to the skill.

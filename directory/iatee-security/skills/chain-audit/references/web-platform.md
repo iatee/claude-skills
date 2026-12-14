@@ -32,9 +32,11 @@ Check the real responses (local `curl -sI`), not only the config:
 
 For every form and client-side guard, find the server code that enforces the same rule. Typical gaps: required fields, password confirmation, value ranges (a rating of 0, a negative quantity), allowed file types and sizes, "admin only" pages whose API answers anyone, captchas validated only in the browser. A rule that exists only in the frontend is a finding.
 
+To find them fast, grep the frontend for validators and guards (Angular `Validators.(min|max|minLength|maxLength|pattern|required)`, `canActivate`; React/Vue form schemas like zod or yup, `required`, `min`, `max`, `accept`; upload options like `allowedMimeType`, `maxFileSize`), then open the server handler for each and check the same rule is there.
+
 ## 5. Served content
 
-From the map's served-content list: open each static and upload directory and list its files; flag backups, keys, password databases, logs, internal docs, config and IaC files, and anything matched by name only (unguessable-URL "security"). Search the frontend source and built bundle for API keys, test credentials, internal URLs, hidden routes and feature flags. Check that path filters can't be bypassed (encoded slashes, null bytes, double extensions).
+From the map's served-content list: open each static and upload directory and list its files; flag backups, keys, password databases, logs, internal docs, config and IaC files, and anything matched by name only (unguessable-URL "security"). Search the frontend source and built bundle for API keys, test credentials, internal URLs, hidden routes and feature flags. Check that path filters can't be bypassed (encoded slashes, null bytes, double extensions). Two places that are easy to miss: files the app writes at runtime into a served folder (order PDFs, exports, logs, uploads), and assets whose only protection is an unguessable route while the file itself sits under the static root.
 
 ## 6. Output and rendering
 

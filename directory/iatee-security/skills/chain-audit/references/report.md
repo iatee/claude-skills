@@ -13,6 +13,7 @@ scope: <whole repo | path | diff since <sha>>
 depth: <quick | standard | deep> (ASVS L<1|2|3>)
 mode: <fix | report-only>
 kind: AI-assisted self-assessment, not a penetration test
+verified: <n findings re-checked, m corrected or dropped>
 
 ## Scorecard
 
@@ -99,4 +100,10 @@ Authorization matrix: <link to the test file, or the table>.
 
 Accepting a risk is a legitimate outcome, not a failure: a finding whose fix costs more than the harm it prevents (a local-only tool, a prototype with no users) can be `accepted` with a one-line reason and a date to revisit. Never accept Critical findings in deployed apps.
 
-Severity (an app with open self-registration counts as "no account needed" for anything an ordinary account can do): **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.
+**Counting:** one finding per root cause in the domain lists (a missing ownership check in one helper used by six endpoints is one finding, with the endpoints listed); split per endpoint only in the authorization matrix. That keeps counts comparable between runs.
+
+**Fix these first** groups by root cause: one fix that closes many findings (a shared token verifier, one auth middleware) comes before many small ones.
+
+**Ranking within a severity:** reachable without any account > needs signing up; code execution, secrets or admin > bulk read of other users' data > writing one kind of object.
+
+Severity (an app with open self-registration counts as "no account needed" for anything an ordinary account can do; so do secrets in a public repository and seeded credentials every deployment starts with). There is no Low level: minor issues without an exploit path are Hardening. **Critical** = from the internet with no account to code execution, secrets, admin or all users' data. **High** = needs an ordinary account, or reaches one other user's data, money or the bill. **Medium** = unusual preconditions or limited impact. **Hardening** = no exploit path, but a layer is weaker than it should be.

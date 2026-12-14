@@ -26,6 +26,10 @@ For each model call in the code, write one line: what it reads (system prompt, u
 - Tool descriptions and results kept free of user-controlled instructions where possible; tool results from external data labeled as data.
 - Listening on localhost or behind the proxy with TLS; not `0.0.0.0` on a public host.
 - Logs of tool calls (who, which tool, arguments without secrets) for incident analysis.
+- "Optional auth" middleware that lets requests through when no credential is sent at all.
+- Tools generated automatically from an OpenAPI spec and called with a service account's key: every documented operation becomes a tool with that account's rights, admin endpoints included.
+- Tools whose name says read but which write as a side effect (posting a comment, sending a message, logging data somewhere public).
+- Retrieval: vector store collections shared across users, and retrievers without a per-user or per-tenant metadata filter, leak and let one user plant instructions for another.
 
 ## 4. Chains to test
 

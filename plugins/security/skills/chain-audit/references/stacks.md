@@ -24,6 +24,23 @@ Known primitives per stack. Grep for these first, then read around each hit. Rea
 - FastAPI: a `response_model` missing (returns the whole ORM object, password hash included), dependencies that authenticate but don't authorize.
 - `requests.get(user_url)` follows redirects by default (SSRF filter bypass).
 
+## Java / Spring
+
+- Security filter chain: `requestMatchers`/`antMatchers` order (first match wins), `permitAll` patterns broader than intended, admin controllers outside the admin matcher, `/error` and actuator endpoints open.
+- JWT with Nimbus, jjwt or java-jwt: `PlainJWT` or `alg: none` accepted, HS/RS algorithm confusion (public key used as HMAC secret), `jku`/`x5u` headers trusted (keys fetched from attacker URLs), `kid` used as a file path or SQL value, `exp` not checked by the verify call you use, parse methods that skip verification.
+- `@RequestBody` bound straight to JPA entities (mass assignment); `@PreAuthorize` missing on one method of a controller.
+- Log4j 2 below 2.17.1 (Log4Shell family); SpEL or OGNL evaluated with user input; `Runtime.exec`/`ProcessBuilder` with `bash -c` and concatenated input.
+- Actuator (`/actuator/env`, `/heapdump`, `/jolokia`) exposed; H2 console enabled.
+
+## Go
+
+- Package-level variables holding per-request state (data races mix users across requests).
+- `jwt.ParseUnverified`, or parsing without checking `token.Valid` and the signing method.
+- Raw `bson.M` or `map[string]interface{}` from the JSON body used as a MongoDB filter (`$ne`, `$gt`, `$where` injection); user input as `$regex` (ReDoS).
+- `net/http/pprof` imported for its side effect (registers `/debug/pprof` on the default mux).
+- `InsecureSkipVerify: true`; `filepath.Join` with user input without checking the result stays under the base.
+- SQL built with `fmt.Sprintf`; GORM `Where` with string concatenation.
+
 ## Node / Express / Next.js / TypeScript
 
 - `qs` extended parsing turns `?a[b]=1` into objects; arrays where strings are expected; `{"$gt": ""}` into Mongo filters.
