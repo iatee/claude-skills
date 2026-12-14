@@ -26,7 +26,7 @@ Then verify each cell in code, and for standard and deep with tests: one paramet
 - Passwords: Argon2id (at least m=19 MiB, t=2, p=1), scrypt, or bcrypt (cost 10 or more; note bcrypt's 72-byte limit). Never fast hashes, never reversible encryption.
 - Minimum length 8 with MFA, 15 without (NIST SP 800-63B); no composition rules or forced rotation; check against breached-password lists (k-anonymity HIBP API).
 - Login, registration and reset respond the same for existing and unknown accounts, in content and roughly in time.
-- Brute force: per-account and per-IP limits with backoff, not permanent lockout (which becomes a DoS on the victim).
+- Brute force: per-account and per-IP limits with backoff, not permanent lockout (which becomes a DoS on the victim). A global lockout across all IPs is the same DoS for single-user apps: anyone can keep the owner from logging in on a new device. Prefer growing delays plus a long random password checked at startup.
 - MFA: TOTP or passkeys/WebAuthn preferred over SMS; required for admin. Recovery codes hashed and single-use. MFA can't be skipped by calling the next step's endpoint directly.
 - Passkeys if offered: verify origin, RP ID, challenge freshness and signature counter per the library's docs.
 

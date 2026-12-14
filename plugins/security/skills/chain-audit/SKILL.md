@@ -84,7 +84,7 @@ Run what the stack supports; say which ran and which didn't. Get missing tools w
 
 - Secrets in tree **and history:** `gitleaks git --redact`. A key that was ever committed must be rotated, not just deleted.
 - Dependencies: `npm audit --package-lock-only --omit=dev` on a copy of `package.json` and the lockfile outside the repo (avoids the repo's `.npmrc` and scripts), `pip-audit`, `dotnet list package --vulnerable --include-transitive`, `govulncheck ./...`. Report advisories as reachable or "reachability not checked".
-- Static analysis: `semgrep scan --config auto`. If semgrep.dev is unreachable, clone `github.com/semgrep/semgrep-rules`, keep only the `*.yaml` rule files for the repo's languages, and pass that folder with `--config`.
+- Static analysis: `semgrep scan --config auto`. If semgrep.dev is unreachable, clone `github.com/semgrep/semgrep-rules`, keep only the `*.yaml` rule files for the repo's languages that contain `category: security` (`grep -rl 'category: security'`), and pass those with `--config`. On a small TypeScript app this took the result from 256 style and i18n hits to 3 reviewable ones.
 - Containers and IaC: `trivy fs .` and `trivy config .`.
 - CI: `zizmor .github/workflows`.
 - Paths you may not read (vendored secrets, someone else's data, calibration answer keys): copy the repo to a scratch folder without them (`tar --exclude=…`) and point every scanner and grep at the copy. History scans can't exclude paths; skip them and say so.
@@ -120,12 +120,13 @@ Rank chains by impact, then by how few preconditions they need. For standard and
 ## 7. Prove
 
 - Each chain and each High or Critical finding gets the smallest local proof, preferably a test in the project's own framework that **fails while the attack works** and passes after the fix (use the `tdd` skill if installed). It stays as a regression test.
-- No test suite yet: ask once whether to add the stack's standard test runner (a few lines of config). If not, use a script under `security/poc/` that only targets `localhost` or a test container.
+- Check each proof catches what it claims: remove the fix temporarily (or before writing it) and confirm the test fails, then restore. A test that passes either way proves nothing.
+- No test suite yet: ask once whether to add the stack's standard test runner (a few lines of config; the language's built-in runner, like `node --test` or `python -m unittest`, needs no new dependency). If not, use a script under `security/poc/` that only targets `localhost` or a test container.
 - `--report-only`, or when running the app isn't allowed: instead of a test, write the exact request or input that would show the flaw for every Critical or High chain, and once per vulnerability class for High findings (siblings cite it). Keep the finding Confirmed by code or Plausible with "not run".
 - `--deep`: fuzz each custom parser or validator found in the map (property-based tests with fast-check, Hypothesis or FsCheck; or the language's fuzzer) for at least a few minutes, and turn any crash into a test.
 - A link that can't be shown locally stays Plausible, with the unproven link named.
 
-**Verification pass** (every run, also `--report-only`): before writing the report, re-open the cited lines of every Critical and High finding and of a sample of the rest, and check three things: the line says what the finding claims; the code is reachable (called from a route, job or entry point, not dead code or test-only); the precondition holds in the shipped configuration. Fix wrong citations, downgrade dead code to Hardening, drop what doesn't hold, and note in the report header how many were checked and changed. One wrong "High" costs the reader's trust in all the right ones.
+**Verification pass** (every run, also `--report-only`): before writing the report, re-open the cited lines of every Critical and High finding and of a sample of the rest, and every number the report states (routes, tools, commits, files), and check three things: the line says what the finding claims; the code is reachable (called from a route, job or entry point, not dead code or test-only); the precondition holds in the shipped configuration. Fix wrong citations, downgrade dead code to Hardening, drop what doesn't hold, and note in the report header how many were checked and changed. One wrong "High" costs the reader's trust in all the right ones.
 
 ## 8. Fix
 

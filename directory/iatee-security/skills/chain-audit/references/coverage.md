@@ -57,4 +57,5 @@ Calibration so far (Claude Opus 5.5, standard depth, report-only, static, blind 
 - Same target, after tuning on those misses (skill 1.7.0): 89 found, 3 partly, 5 missed (92% strict). Tuned on this target, so not an independent measure.
 - OWASP crAPI, held out (skill 1.7.0, nothing tuned for it): 17 of 18 challenges found, 1 partly, all four JWT forgery paths.
 - Precision sample of 13 cited findings: 11 correct, 1 dead-code false positive, 1 wrong line number; the verification pass in step 7 now targets both.
+- First real repository (private, details not published): a single-user web app with an MCP server. No Critical or High; two Medium chains confirmed with local tests and fixed with regression tests that fail without the fix. The verification pass corrected one number in the report. Gaps it showed, now covered: same-site CSRF from sibling subdomains with content-type-agnostic JSON parsing, path injection into outbound API calls, stranger-writable agent inputs, and a security-only semgrep rule set.
 - Both targets are famous and likely in training data, and real code has quieter bugs: treat these as upper bounds, and re-measure after changes to the skill.

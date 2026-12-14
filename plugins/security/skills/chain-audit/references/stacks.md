@@ -43,6 +43,7 @@ Known primitives per stack. Grep for these first, then read around each hit. Rea
 
 ## Node / Express / Next.js / TypeScript
 
+- Hono and other Fetch-API frameworks: `c.req.json()`/`request.json()` parse the body whatever its `Content-Type`, so `text/plain` form posts reach JSON handlers without a CORS preflight (see web-platform.md, CSRF).
 - `qs` extended parsing turns `?a[b]=1` into objects; arrays where strings are expected; `{"$gt": ""}` into Mongo filters.
 - Prototype pollution via deep merge (`lodash.merge`, custom merges), then a default read from `{}`.
 - `path.join(base, input)` without checking the result starts with `base + path.sep`.

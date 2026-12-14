@@ -49,6 +49,7 @@ The server does something on the attacker's behalf with its own authority.
 - Fetching user-given URLs: link previews, webhooks, image import, PDF or screenshot rendering, OAuth `redirect_uri` callbacks, "import from URL", LLM browsing tools. Check redirects (validated URL redirects to `169.254.169.254`), DNS rebinding (validate then resolve again), non-HTTP schemes (`file:`, `gopher:`).
 - Server-side actions with server credentials: a Todoist or Google token used for whatever task id the client sends, an MCP tool that acts with the owner's API key.
 - Open redirects: alone "low", but they turn an allowlisted domain into any domain for SSRF filters and OAuth.
+- Path injection into outbound API calls: ids interpolated into a third-party API path (`` `/tasks/${id}` ``) without validation or `encodeURIComponent` let `../` walk to other endpoints and `?` or `#` cut off the suffix the code appends, all with the server's own token. Who controls the id matters: a request body, a URL parameter, a model's tool argument.
 
 **Gives:** requests from inside the trust boundary. **Joins:** SSRF -> trust-by-position target -> admin or secrets.
 
@@ -146,4 +147,6 @@ Patterns to test for explicitly. Each line is `start -> ... -> asset`.
 - CI injection to release: PR title with `$(...)` -> interpolated into `run:` -> token with write permissions -> pushed tag or package.
 - Container escape: any RCE -> container has docker.sock -> host root -> homelab.
 - Race to money: two parallel redeem requests -> no lock -> credits twice.
+- Agent to API path: text in a calendar invite or shared task -> assistant calls a tool with an id like `x/../../projects/<id>/archive?` -> server builds the third-party URL from it -> a different endpoint runs with the owner's token.
+- Sibling app to writes: XSS or uploaded HTML on `other.example.com` -> same-site cookie sent -> `text/plain` JSON accepted -> writes in `app.example.com`.
 - Normalization to account takeover: register `ADMİN@x.com` -> uniqueness check passes -> login lookup folds case -> logs into admin's account or resets its password.

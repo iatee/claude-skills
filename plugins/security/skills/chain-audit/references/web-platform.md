@@ -16,7 +16,10 @@ Check the real responses (local `curl -sI`), not only the config:
 
 - Cookie flags: see identity-access.md section 4.
 - CORS: an explicit allowlist; never reflect the request `Origin` together with `Access-Control-Allow-Credentials: true`; `null` origin not allowed.
-- CSRF: `SameSite` cookies plus a token or `Origin` check on state-changing requests with cookie auth.
+- CSRF: `SameSite` cookies plus a token or `Origin` check on state-changing requests with cookie auth. Two gaps to test explicitly:
+  - **Same site is not same origin.** `SameSite=Lax` and `Strict` still send the cookie to requests from sibling subdomains (`a.example.com` -> `app.example.com`). Several apps on one domain (common with Coolify, Vercel or a homelab) means one compromised or content-hosting app can write to all of them.
+  - **JSON parsed regardless of `Content-Type`.** A cross-site form or `fetch` with `text/plain` needs no CORS preflight. Frameworks that parse it anyway: Hono's `c.req.json()`, Fetch-API `request.json()` in Next.js, Remix, SvelteKit, Deno and Bun handlers, `bodyParser.json({ type: '*/*' })`. Express' default `express.json()` and Fastify only parse declared JSON. Prove it locally by posting `{"a":1}` with `Content-Type: text/plain`.
+  - The fix covers both: on POST/PUT/PATCH/DELETE require `Origin` equal to the app's own origin (or `Sec-Fetch-Site: same-origin` when Origin is missing) and `Content-Type: application/json` when there is a body.
 
 ## 3. API surface
 

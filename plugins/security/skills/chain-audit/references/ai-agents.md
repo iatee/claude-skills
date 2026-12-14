@@ -4,6 +4,8 @@ Organized by the OWASP Top 10 for LLM Applications (2025). One rule above all: e
 
 ## 1. Map the agent
 
+Start from the sources strangers can write into without asking: calendar invitations (Google adds them to the calendar automatically by default), shared projects, tasks and documents, email, issue and review comments, web pages, file names. Every one of them is a prompt injection channel into whatever model reads it.
+
 For each model call in the code, write one line: what it reads (system prompt, user text, fetched pages, emails, files, tool results, retrieved documents), which tools it can call and with whose credentials, and where its output goes (rendered, stored, executed, sent).
 
 ## 2. Checks
@@ -13,7 +15,7 @@ For each model call in the code, write one line: what it reads (system prompt, u
 - **Supply chain (LLM03):** models, adapters, MCP servers and prompt libraries pinned and from trusted sources; third-party MCP servers reviewed like any dependency.
 - **Data and model poisoning (LLM04):** user content that ends up in retrieval or fine-tuning data can plant instructions for other users.
 - **Improper output handling (LLM05):** output treated as untrusted. No `eval`, no shell, no raw SQL, no `innerHTML`. Markdown rendered with remote images disabled or proxied (image URLs carrying data are the classic exfiltration). URLs from the model validated before fetching.
-- **Excessive agency (LLM06):** tools with the fewest rights that do the job; ids from the model checked against the current user's ownership; destructive or outward actions (delete, send, pay, publish, share) need a human confirmation that shows exactly what will happen; read and write tools split.
+- **Excessive agency (LLM06):** tools with the fewest rights that do the job; ids from the model checked against the current user's ownership and validated before they go into any URL or query (see chains.md, path injection into outbound API calls); destructive or outward actions (delete, send, pay, publish, share) need a human confirmation that shows exactly what will happen; read and write tools split.
 - **System prompt leakage (LLM07):** assume the system prompt is public. No secrets, no authorization rules that only live there.
 - **Vector and embedding weaknesses (LLM08):** retrieval scoped by tenant and permissions at query time, not only at ingestion.
 - **Misinformation (LLM09):** outputs that drive decisions (grades, money, health) are shown as suggestions with sources, not acted on silently.
