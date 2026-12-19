@@ -2,6 +2,12 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-12-19
+
+- **frontend 1.8.0:** three animation skills by Emil Kowalski: `animate` builds an animation from scratch, `review-animations` reviews motion code and blocks what doesn't meet its bar, and `emil-design-eng` covers the interaction details (press and hover states, popover origins, tooltip timing). Also `web-perf` by Cloudflare, which audits Core Web Vitals and Lighthouse scores and works best with the Chrome DevTools MCP.
+- **security 1.10.0:** `supabase-postgres-best-practices` (Supabase), `firebase-security-rules-auditor` (Google) and `stripe-best-practices` (Stripe), each from the vendor that makes the platform.
+- All seven are skills only you can start, so their descriptions don't load into every session; the collection was already near its 6,000-character description budget. **suggester 1.18.0** knows the words that point to them and names them when they fit.
+
 ## 2026-12-14
 
 - **security 1.9.0:** `chain-audit` after its first run on a real repository (a private single-user web app with an MCP server; details stay private). That run found no Critical or High findings and two Medium chains, both confirmed with local tests and fixed with regression tests; the gaps it showed are now explicit checks. CSRF from sibling subdomains: `SameSite` cookies still go to requests from `other.example.com`, and frameworks whose `json()` ignores `Content-Type` (Hono, Fetch-API handlers in Next.js, Remix, SvelteKit, Deno, Bun) accept `text/plain` form posts that need no CORS preflight, so the fix requires a matching `Origin` and JSON on every write. Path injection into outbound API calls: ids put into a third-party API path without validation let `../` and `?` reach other endpoints with the server's token, including ids from a model's tool call. Agent inputs strangers can write into without asking, such as auto-added calendar invitations, shared tasks and email, are now listed first. Global login lockouts count as a denial of service for single-user apps. The semgrep fallback keeps only rules marked `category: security` (256 noise hits became 3 on that app). Proof tests are mutation-checked: remove the fix and confirm the test fails. The verification pass also re-checks every number the report states, which caught one wrong count.

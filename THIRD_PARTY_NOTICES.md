@@ -61,3 +61,44 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 - **Commit:** [`1d5b2af`](https://github.com/BehiSecc/VibeSec-Skill/tree/1d5b2af0cbb52fe6867df3919d0597d90f1fedf6)
 - **License:** Apache-2.0
 - **Skills:** `vibesec`
+
+## Emil Kowalski
+
+- **Upstream:** https://github.com/emilkowalski/skills
+- **Commit:** [`82d613b`](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95)
+- **License:** MIT
+- **Skills:** `emil-design-eng`, `animate`, `review-animations`
+- **Changes to `emil-design-eng`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+- **Changes to `animate`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+
+## Cloudflare
+
+- **Upstream:** https://github.com/cloudflare/skills
+- **Commit:** [`632f781`](https://github.com/cloudflare/skills/tree/632f781b4a1f889050af7dbf70e83375135ba1ad)
+- **License:** Apache-2.0
+- **Skills:** `web-perf`
+- **Changes to `web-perf`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+
+## Supabase
+
+- **Upstream:** https://github.com/supabase/agent-skills
+- **Commit:** [`c9be0e9`](https://github.com/supabase/agent-skills/tree/c9be0e931b7930f7d02126d04774d904c381e7d7)
+- **License:** MIT
+- **Skills:** `supabase-postgres-best-practices`
+- **Changes to `supabase-postgres-best-practices`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+
+## Google LLC
+
+- **Upstream:** https://github.com/firebase/agent-skills
+- **Commit:** [`6bacac6`](https://github.com/firebase/agent-skills/tree/6bacac67107360520b53232f54c1cd44e373a813)
+- **License:** Apache-2.0
+- **Skills:** `firebase-security-rules-auditor`
+- **Changes to `firebase-security-rules-auditor`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+
+## Stripe
+
+- **Upstream:** https://github.com/stripe/ai
+- **Commit:** [`8d96446`](https://github.com/stripe/ai/tree/8d96446740143586ef7f4d88e65873669764ab8b)
+- **License:** MIT
+- **Skills:** `stripe-best-practices`
+- **Changes to `stripe-best-practices`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.

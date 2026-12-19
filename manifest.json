@@ -50,6 +50,41 @@
       "author": "BehiSecc",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE"
+    },
+    "emil": {
+      "repo": "emilkowalski/skills",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "author": "Emil Kowalski",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
+    },
+    "cloudflare": {
+      "repo": "cloudflare/skills",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "author": "Cloudflare",
+      "license": "Apache-2.0",
+      "licenseFile": "LICENSE"
+    },
+    "supabase": {
+      "repo": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "author": "Supabase",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
+    },
+    "firebase": {
+      "repo": "firebase/agent-skills",
+      "commit": "6bacac67107360520b53232f54c1cd44e373a813",
+      "author": "Google LLC",
+      "license": "Apache-2.0",
+      "licenseFile": "LICENSE"
+    },
+    "stripe": {
+      "repo": "stripe/ai",
+      "commit": "8d96446740143586ef7f4d88e65873669764ab8b",
+      "author": "Stripe",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
     }
   },
   "skills": {
@@ -140,9 +175,40 @@
       ],
       "changes": "The description no longer claims every code review, which belongs to the code-review skills. Added a tenth audit step for invented and lookalike dependencies. The rate-limiting example warns that `x-forwarded-for` can be spoofed. Added checks for Supabase views that bypass RLS, command injection, prototype pollution, `Math.random()` tokens and non-constant-time comparisons, password reset and OAuth flows, race conditions on credits and coupons, webhook retries and non-Stripe signatures, secrets in logs, XSS through React's escape hatches, SSRF, open redirects, CSRF, and unprotected admin and cron routes."
     },
+    "supabase-postgres-best-practices": {
+      "plugin": "security", "source": "supabase", "path": "skills/supabase-postgres-best-practices",
+      "patches": [{ "file": "SKILL.md", "find": "name: supabase-postgres-best-practices\n", "replace": "name: supabase-postgres-best-practices\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
+    "firebase-security-rules-auditor": {
+      "plugin": "security", "source": "firebase", "path": "skills/firebase-security-rules-auditor",
+      "patches": [{ "file": "SKILL.md", "find": "name: firebase-security-rules-auditor\n", "replace": "name: firebase-security-rules-auditor\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
+    "stripe-best-practices": {
+      "plugin": "security", "source": "stripe", "path": "skills/stripe-best-practices",
+      "patches": [{ "file": "SKILL.md", "find": "name: stripe-best-practices\n", "replace": "name: stripe-best-practices\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
     "vibesec": { "plugin": "security", "source": "vibesec", "path": ".", "include": ["SKILL.md", "references"] },
 
     "impeccable": { "plugin": "frontend", "source": "impeccable", "path": ".claude/skills/impeccable" },
+    "emil-design-eng": {
+      "plugin": "frontend", "source": "emil", "path": "skills/emil-design-eng",
+      "patches": [{ "file": "SKILL.md", "find": "name: emil-design-eng\n", "replace": "name: emil-design-eng\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
+    "animate": {
+      "plugin": "frontend", "source": "emil", "path": "skills/animate",
+      "patches": [{ "file": "SKILL.md", "find": "name: animate\n", "replace": "name: animate\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
+    "review-animations": { "plugin": "frontend", "source": "emil", "path": "skills/review-animations" },
+    "web-perf": {
+      "plugin": "frontend", "source": "cloudflare", "path": "skills/web-perf",
+      "patches": [{ "file": "SKILL.md", "find": "name: web-perf\n", "replace": "name: web-perf\ndisable-model-invocation: true\n" }],
+      "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
 
     "writing-for-agents": { "plugin": "writing", "source": "mattpocock", "path": "skills/productivity/writing-for-agents" },
     "writing-fragments":  { "plugin": "writing", "source": "mattpocock", "path": "skills/in-progress/writing-fragments" },
