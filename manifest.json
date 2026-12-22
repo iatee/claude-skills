@@ -85,6 +85,13 @@
       "author": "Stripe",
       "license": "MIT",
       "licenseFile": "LICENSE"
+    },
+    "web-quality": {
+      "repo": "addyosmani/web-quality-skills",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "author": "Addy Osmani",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
     }
   },
   "skills": {
@@ -208,6 +215,17 @@
       "plugin": "frontend", "source": "cloudflare", "path": "skills/web-perf",
       "patches": [{ "file": "SKILL.md", "find": "name: web-perf\n", "replace": "name: web-perf\ndisable-model-invocation: true\n" }],
       "changes": "Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session."
+    },
+    "accessibility": {
+      "plugin": "frontend", "source": "web-quality", "path": "skills/accessibility",
+      "patches": [
+        { "file": "SKILL.md", "find": "description: Audit and improve web accessibility following WCAG 2.2 guidelines. Use when asked to \"improve accessibility\", \"a11y audit\", \"WCAG compliance\", \"screen reader support\", \"keyboard navigation\", or \"make accessible\".", "replace": "description: Build accessible websites, or audit and fix existing ones, to WCAG 2.2 AA. Use when building web pages, forms or components, or for \"accessibility\", \"a11y\", \"WCAG\", screen reader or keyboard issues." },
+        { "file": "SKILL.md", "find": "## Evidence-led audit workflow\n", "replace": "## Building something new\n\nDesign accessibility in from the first line; retrofitting costs more. In this order:\n\n1. **Structure first.** Write the page as plain semantic HTML before styling it: `lang`, a unique `<title>`, one `<h1>`, headings without skipped levels, `<header>`, `<nav>`, `<main>` and `<footer>`, and a skip link. It should read correctly with CSS off.\n2. **Native controls.** `<button>` for actions, `<a href>` for navigation, `<label>` on every field, `<dialog>` for modals, `<details>` for disclosure. Build a custom widget only when no native one fits, and then follow its [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) completely, keyboard included.\n3. **Colors as checked pairs.** Calculate the contrast of each text, border and focus color against every background it sits on, in light and dark themes, before using it.\n4. **Every state.** Design focus, hover, error, disabled, loading and empty states together. Errors say what went wrong and how to fix it, in text.\n5. **Flexible layout.** Use `rem` for text, no fixed heights around text, reflow at 320px wide without sideways scrolling, targets of at least 24x24px (44x44px for main actions), and a reduced-motion version of each animation.\n6. **Verify before calling it done.** Run the audit below on the result and complete the main task using only the keyboard.\n\nNever add an accessibility overlay widget: it doesn't fix the page. Report what you checked and what still needs a person, such as a screen reader pass. Don't claim the site is WCAG compliant from automated checks.\n\n## Evidence-led audit workflow\n" },
+        { "file": "SKILL.md", "find": "| Normal text (< 18px / < 14px bold) |", "replace": "| Normal text (< 24px / < 18.66px bold) |" },
+        { "file": "SKILL.md", "find": "| Large text (≥ 18px / ≥ 14px bold) |", "replace": "| Large text (≥ 24px / ≥ 18.66px bold) |" },
+        { "file": "SKILL.md", "find": "- [Web Quality Audit](../web-quality-audit/SKILL.md)\n", "replace": "" }
+      ],
+      "changes": "Added a workflow for building accessible pages from the start and widened the description to match; corrected the large-text sizes to WCAG's 18pt and 14pt bold in CSS pixels; removed a link to a skill not included here."
     },
 
     "writing-for-agents": { "plugin": "writing", "source": "mattpocock", "path": "skills/productivity/writing-for-agents" },

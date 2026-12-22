@@ -1,0 +1,61 @@
+{
+  "$comment": "What Claude's own work shows, whatever the prompt said. activity.mjs matches `path` and `content` against each file edit, or `failed` against each failed shell command (counted per command). After `times` matches it names the first installed skill in `skills`, once per session. Patterns are case-sensitive.",
+  "failing": {
+    "failed": "\\b(test|tests|build|lint|typecheck|tsc|vitest|jest|pytest|rspec|playwright)\\b",
+    "times": 3,
+    "why": "the same check has now failed three times",
+    "skills": ["diagnosing-bugs"]
+  },
+  "firebase-rules": {
+    "path": "(firestore|storage)\\.rules$|database\\.rules\\.json$",
+    "why": "Firebase security rules are being written",
+    "skills": ["firebase-security-rules-auditor"]
+  },
+  "stripe": {
+    "path": "\\.(js|mjs|ts|jsx|tsx|vue|svelte|astro|py|rb|php|go)$",
+    "content": "['\"](@stripe/[\\w-]+|stripe)['\"]|import stripe|api\\.stripe\\.com|constructEvent",
+    "why": "Stripe payment code is being written",
+    "skills": ["stripe-best-practices"]
+  },
+  "postgres": {
+    "path": "supabase/(migrations|schemas)/|migrations/.*\\.sql$",
+    "why": "database migrations are being written",
+    "skills": ["supabase-postgres-best-practices"]
+  },
+  "sign-in-and-uploads": {
+    "path": "(^|[^A-Za-z])([Aa]uth|[Ll]ogin|[Ss]ign-?[IiUu][np]|[Uu]pload|[Ww]ebhook)s?(?![a-z]).*\\.(js|mjs|ts|jsx|tsx|vue|svelte|astro|py|rb|php|go)$",
+    "times": 2,
+    "why": "sign-in, upload or webhook code is being written",
+    "skills": ["vibesec", "vibe-security"]
+  },
+  "offline": {
+    "path": "\\.webmanifest$|(^|/)(sw|service-?[Ww]orker)\\.(js|ts)$",
+    "why": "a web app manifest or service worker is being written",
+    "skills": ["pwa"]
+  },
+  "motion": {
+    "path": "\\.(html|css|scss|js|ts|jsx|tsx|vue|svelte|astro)$",
+    "content": "@keyframes|['\"](framer-motion|motion/react|gsap)['\"]",
+    "times": 2,
+    "why": "animations are being written",
+    "skills": ["review-animations"]
+  },
+  "agent-docs": {
+    "path": "(^|/)(CLAUDE|AGENTS|SKILL)\\.md$",
+    "times": 2,
+    "why": "instructions for agents are being written",
+    "skills": ["writing-for-agents"]
+  },
+  "web-pages": {
+    "path": "\\.(html|jsx|tsx|vue|svelte|astro)$",
+    "times": 3,
+    "why": "web pages or components are being built",
+    "skills": ["accessibility", "accessibility-review"]
+  },
+  "web-design": {
+    "path": "\\.(html|css|scss|jsx|tsx|vue|svelte|astro)$",
+    "times": 8,
+    "why": "a lot of interface work has happened",
+    "skills": ["impeccable"]
+  }
+}

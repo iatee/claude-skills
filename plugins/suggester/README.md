@@ -58,6 +58,25 @@ The phrases work in English, Spanish, German, French and Portuguese ("despliega 
 
 Claude Code's built-in skills (such as `/code-review`, `/security-review`, `/simplify` and `/loop`) have no `SKILL.md` on disk. Claude Code lists every skill a session has in that session's transcript, so the suggester reads the built-ins your version actually has from there. Until that list is written, a few prompts into a session, `builtins.json` stands in: a skill name mapped to a one-line description, which also fills in any description the list lacks. The moments are listed in `milestones.json`; add your own in your settings (below).
 
+## From the work itself
+
+You don't have to mention a topic. The suggester also watches what Claude does: which kinds of files it edits, and which checks keep failing.
+
+| What happens in the session | Skill |
+|---|---|
+| Three edits to pages or components | `accessibility` (or an accessibility review) |
+| Eight edits to pages, components or styles | `impeccable` |
+| Two edits that write animations | `review-animations` |
+| Stripe code | `stripe-best-practices` |
+| Database migrations | `supabase-postgres-best-practices` |
+| Firebase security rules | `firebase-security-rules-auditor` |
+| Two edits to sign-in, upload or webhook code | `vibesec` (or `vibe-security`) |
+| A web app manifest or service worker | `pwa` |
+| Two edits to `CLAUDE.md`, `AGENTS.md` or a skill | `writing-for-agents` |
+| The same test, build or lint command failing three times | `diagnosing-bugs` |
+
+Claude uses the skill before it finishes, or, when the job is small or only you can start the skill, ends its reply with a 💡 line offering it. It names only skills you have installed and haven't used or been told about in that session, and at most three per session this way. The signals are in `activity.json`. Files Claude writes through shell commands aren't seen, subagents' work isn't counted, and this part is Claude Code only.
+
 ## Examples
 
 - You write "I want to plan a newsletter about home gardening, help me think it through". With `grill-me` installed, Claude adds a 💡 line suggesting it.
@@ -89,15 +108,17 @@ Node.js 18 or later. Without it, Claude Code shows a reminder when a session sta
 
 ## What it runs, reads and writes
 
-The plugin has two hooks, both shell scripts in `scripts/`:
+The plugin has four hooks, all shell scripts in `scripts/`:
 
 - **SessionStart** (`session-start.sh`) deletes session files older than 30 days, then checks whether `node` is available and, if not, shows the reminder above. Otherwise it runs `session-start.mjs`, which tells Claude the milestones and the installed skills for each, and lists the skills only you can start (up to 8: the ones you started most in the last toolkit check, then this collection's and your own) with one line each, since Claude Code hides those from Claude's skill list. The rest are still matched on every prompt. About 700 tokens once per session. The note that the suggester was installed or updated comes once per new version, not after a compaction or when resuming a session.
 - Once a month, `session-start.mjs` also starts `toolkit.mjs` in the background (see "Monthly toolkit check"). It reads your transcripts from the last 30 days in every project, `~/.claude/plugins/installed_plugins.json`, `~/.claude/settings.json`, and the plugin lists in `~/.claude/plugins/marketplaces/`, and writes `toolkit.md` and `toolkit.json` (in Codex: `~/.codex/sessions/`, `~/.agents/skills`, `~/.codex/config.toml`, and `toolkit-codex.md` and `toolkit-codex.json`). The next session's note is about 80 tokens, once a month.
 - **UserPromptSubmit** (`suggest.sh`) runs `scripts/suggest.mjs` with Node.js on each prompt. Prompts that start with `/` or have fewer than four words are skipped, except for milestones.
+- **PostToolUse** and **PostToolUseFailure** (`activity.sh`) run `scripts/activity.mjs` after Claude edits or writes a file and after a shell command fails. They add nothing until a signal is reached, then one note of about 120 tokens, at most three per session.
 
-`suggest.mjs` and `index.mjs` only read and write local files. They make no network requests and send nothing anywhere. They read:
+`suggest.mjs`, `activity.mjs` and `index.mjs` only read and write local files. They make no network requests and send nothing anywhere. They read:
 
 - the prompt and session ID that Claude Code passes to the hook;
+- the path and new text of each file Claude edits, and each shell command that fails, to match them against `activity.json`; neither is stored;
 - the current session's transcript, to skip skills you have already used, to find numbered plans in Claude's replies, and to read the list of skills Claude Code offers in that session, which gives every skill its exact name and adds the ones with no file on disk, such as Claude Code's built-in skills;
 - `~/.claude/plugins/installed_plugins.json` and `~/.claude/settings.json`, to find enabled plugins;
 - the name and description in each installed skill's `SKILL.md` and each plugin command's `.md` file, in your user, project and plugin folders, including any extra skill or command folders a plugin's `plugin.json` lists;
@@ -105,7 +126,7 @@ The plugin has two hooks, both shell scripts in `scripts/`:
 - `milestones.json` in this plugin, moments like publishing a site and the skills to suggest then;
 - `builtins.json` in this plugin, a fallback list of Claude Code's built-in skills, which have no `SKILL.md`.
 
-They write only inside `~/.claude/skill-suggester/` (or `$CLAUDE_CONFIG_DIR/skill-suggester/`): `settings.json` for your on/off setting and options, `index.json` as a cache of skill descriptions, `installed-skills.md` listing your installed skills, one small file per session listing the skills already suggested (deleted after 30 days), and one file per project in `plans/` holding that project's latest plan and which of its steps have run (named by a hash of the project folder's path).
+They write only inside `~/.claude/skill-suggester/` (or `$CLAUDE_CONFIG_DIR/skill-suggester/`): `settings.json` for your on/off setting and options, `index.json` as a cache of skill descriptions, `installed-skills.md` listing your installed skills, one small file per session listing the skills already suggested and one counting the signals above (both deleted after 30 days; failed commands are kept only as a hash), and one file per project in `plans/` holding that project's latest plan and which of its steps have run (named by a hash of the project folder's path).
 
 When you run a step of a remembered plan, the hook adds a one-line note telling Claude which step comes next. When you ask to run the plan, it adds the remaining steps and asks Claude to run them in order, committing after each. When a skill fits, it adds a short note to Claude's context naming up to three candidate skills, with their descriptions. Skills that only you can start are marked "suggest to the user"; other skills are ones Claude may use on its own if it helps.
 

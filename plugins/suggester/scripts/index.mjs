@@ -136,6 +136,12 @@ export const entry = (id, name, description, userOnly = false, marketplace = nul
 // A skill by exact id first, then by plain name, so "code-review" finds the built-in before coding:code-review.
 export const findSkill = (skills, name) => skills.find((s) => s.id === name) ?? skills.find((s) => s.name === name);
 
+// Whether a skill has run in this session. One pass over the transcript, rather than a search per skill.
+export const usedIn = (transcript) => {
+  const ids = new Set([...transcript.matchAll(/"skill":"([^"]+)"|<command-name>\/([^<\s]+)</g)].map((m) => m[1] ?? m[2]));
+  return (s) => ids.has(s.id) || ids.has(s.name);
+};
+
 export const loadIndex = (cwd, transcript = "") => {
   const skills = loadSkillFiles(cwd);
   // Codex has neither Claude Code's built-in skills nor its skill listing.

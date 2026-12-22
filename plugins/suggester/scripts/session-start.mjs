@@ -103,7 +103,7 @@ if (lines.length) {
 }
 if (userOnly.length) {
   context.push(
-    `Skill suggester: these installed skills only the user can start, so they are missing from your skill list. When a request clearly fits one, in any wording or language, add one short line to your reply, such as "💡 ${CMD}<skill> could help here: <why>." At most one per reply, each at most once per session, not if a Skill suggester note already named a skill for that message, and never for small or routine requests.`,
+    `Skill suggester: these installed skills only the user can start, so they are missing from your skill list. When a request, or the work it turns into, clearly fits one, in any wording or language, add one short line to your reply, such as "💡 ${CMD}<skill> could help here: <why>." At most one per reply, each at most once per session, not if a Skill suggester note already named a skill for that message, and never for small or routine requests.`,
     ...userOnly,
   );
 }

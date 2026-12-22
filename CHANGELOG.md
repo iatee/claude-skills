@@ -2,6 +2,11 @@
 
 Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
 
+## 2026-12-22
+
+- **suggester 1.19.0:** suggests from the work itself, without you naming the topic. It watches which files Claude edits and which checks keep failing: a few edits to web pages bring up `accessibility`, Stripe code `stripe-best-practices`, migrations `supabase-postgres-best-practices`, and a test that fails three times `diagnosing-bugs`. At most three such notes per session, each skill once. The README has the full list. Claude Code only.
+- **frontend 1.9.0:** new `accessibility` skill by Addy Osmani, which audits and fixes sites to WCAG 2.2 AA. We added a workflow for building accessible pages from the start and corrected its large-text contrast sizes. Claude can use it on its own, and it's one of the checks suggested before you publish a website.
+
 ## 2026-12-19
 
 - **frontend 1.8.0:** three animation skills by Emil Kowalski: `animate` builds an animation from scratch, `review-animations` reviews motion code and blocks what doesn't meet its bar, and `emil-design-eng` covers the interaction details (press and hover states, popover origins, tooltip timing). Also `web-perf` by Cloudflare, which audits Core Web Vitals and Lighthouse scores and works best with the Chrome DevTools MCP.

@@ -13,6 +13,7 @@ To decide whether a skill fits, it reads:
 
 - the prompt you send and its session ID, which Claude Code passes to the plugin's hook;
 - the current session's transcript, to skip skills you have already used and to find numbered plans in Claude's replies;
+- the path and new text of each file Claude edits, and each shell command that fails, to notice what the work is about;
 - `~/.claude/plugins/installed_plugins.json` and `~/.claude/settings.json`, to find enabled plugins;
 - the name and description of each installed skill.
 
@@ -25,7 +26,7 @@ It stores, only in `~/.claude/skill-suggester/` on your computer:
 - `settings.json`: whether suggestions are on, and your own options;
 - `index.json`: a cache of installed skill names and descriptions;
 - `installed-skills.md`: a list of your installed skills with a line on each, rewritten when a session starts;
-- one small file per session listing the skills already suggested;
+- one small file per session listing the skills already suggested, and one counting what kinds of work came up (failed commands are kept only as a hash);
 - one file per project in `plans/` with that project's latest plan: each step's command, the short description Claude wrote beside it, and which steps have run;
 - `toolkit.md` and `toolkit.json`: the latest monthly toolkit check, when it ran and how often you started each skill (`toolkit-codex.md` and `toolkit-codex.json` for Codex).
 

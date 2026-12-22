@@ -76,6 +76,17 @@ const run = (prompt, transcript = "go.jsonl", { sameSession = false, codex = fal
   const out = execFileSync("node", codex ? [HOOK, "--codex"] : [HOOK], { input, env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
   return out ? JSON.parse(out).hookSpecificOutput.additionalContext : "";
 };
+// Several tool calls in one session; returns the note after each.
+const work = (calls, transcript = "go.jsonl", extra = {}) => {
+  session++;
+  return calls.map(([hook_event_name, tool_input]) => {
+    const input = JSON.stringify({ hook_event_name, tool_input, session_id: `test-${session}`, transcript_path: path.join(config, transcript), cwd: config, ...extra });
+    const out = execFileSync("node", [path.join(path.dirname(HOOK), "activity.mjs")], { input, env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+    return out ? JSON.parse(out).hookSpecificOutput.additionalContext : "";
+  });
+};
+const edit = (file_path, new_string = "") => ["PostToolUse", { file_path, new_string }];
+const fail = (command) => ["PostToolUseFailure", { command }];
 const suggested = (context) => [...context.matchAll(/^- [/$](\S+?):? /gm)].map((m) => m[1]);
 
 const cases = {
@@ -106,6 +117,31 @@ const cases = {
   },
   "synced skills take their listed id"() {
     assert.ok(suggested(run("research this question in depth across web sources", "listed.jsonl")).includes("anthropic-skills:deep-research"));
+  },
+  "the work itself brings up a skill, once, with no prompt about it"() {
+    const pages = Array(9).fill(edit("/p/src/Home.tsx"));
+    const notes = work(pages);
+    assert.deepEqual(notes.map(Boolean), [false, false, false, false, false, false, false, true, false]);
+    assert.match(notes[7], /interface work.*\/web:impeccable: .*\nUse it before you finish/);
+    assert.ok(work(pages, "used.jsonl").every((n) => n === ""));
+    assert.ok(work(pages, "go.jsonl", { agent_id: "a" }).every((n) => n === ""));
+  },
+  "sign-in code brings up vibesec, lookalike names don't"() {
+    assert.match(work([edit("/p/api/auth.ts"), edit("/p/ui/LoginForm.tsx")])[1], /\/sec:vibesec/);
+    assert.ok(work([edit("/p/author.ts"), edit("/p/authors/list.ts"), edit("/p/docs/auth.md")]).every((n) => n === ""));
+  },
+  "only the same check failing three times brings up debugging"() {
+    assert.match(work([fail("npm test"), fail("npm run build"), fail("npm test"), fail("npm test")])[3], /\/ours:diagnosing-bugs/);
+    assert.ok(work([fail("npm test"), fail("npm run build"), fail("npm run lint"), fail("ls x"), fail("ls x"), fail("ls x")]).every((n) => n === ""));
+  },
+  "skills only the user can start are offered, never run, and off silences them"() {
+    write("plugins/sec/skills/stripe-best-practices/SKILL.md", "---\nname: stripe-best-practices\ndescription: Stripe integration.\ndisable-model-invocation: true\n---\n");
+    const pay = [edit("/p/pay.ts", 'import Stripe from "stripe";')];
+    assert.match(work(pay)[0], /\/sec:stripe-best-practices.*\nOnly the user starts it/);
+    run("/suggester off");
+    assert.equal(work(pay)[0], "");
+    run("/suggester on");
+    fs.rmSync(path.join(config, "plugins/sec/skills/stripe-best-practices"), { recursive: true });
   },
   "users can add milestones for their own skills"() {
     write("skill-suggester/settings.json", JSON.stringify({ milestones: { newsletter: { when: ["send the newsletter"], message: "the user is sending a newsletter", skills: ["brand-check"] } } }));

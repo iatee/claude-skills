@@ -4,7 +4,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex, score } from "./index.mjs";
+import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex, score, usedIn } from "./index.mjs";
 import { planRun, planStep } from "./plan.mjs";
 
 const THRESHOLD = 7;
@@ -100,9 +100,7 @@ if (step) {
 // Skills already suggested this session, or already used, stay quiet.
 const sessionFile = path.join(STATE_DIR, "sessions", `${input.session_id ?? "unknown"}.json`);
 const shown = new Set(readJson(sessionFile, []));
-// One pass over the transcript, rather than a search per skill.
-const usedIds = new Set([...transcript.matchAll(/"skill":"([^"]+)"|<command-name>\/([^<\s]+)</g)].map((m) => m[1] ?? m[2]));
-const used = (s) => usedIds.has(s.id) || usedIds.has(s.name);
+const used = usedIn(transcript);
 
 // Milestones, like publishing a site: point to the checks people forget, once per session.
 const milestones = { ...readJson(path.join(import.meta.dirname, "..", "milestones.json"), {}), ...settings.milestones };

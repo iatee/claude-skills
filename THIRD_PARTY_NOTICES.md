@@ -102,3 +102,11 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 - **License:** MIT
 - **Skills:** `stripe-best-practices`
 - **Changes to `stripe-best-practices`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.
+
+## Addy Osmani
+
+- **Upstream:** https://github.com/addyosmani/web-quality-skills
+- **Commit:** [`afa8da9`](https://github.com/addyosmani/web-quality-skills/tree/afa8da942115f2961fdbfa80807ea0b232ff6c00)
+- **License:** MIT
+- **Skills:** `accessibility`
+- **Changes to `accessibility`:** Added a workflow for building accessible pages from the start and widened the description to match; corrected the large-text sizes to WCAG's 18pt and 14pt bold in CSS pixels; removed a link to a skill not included here.

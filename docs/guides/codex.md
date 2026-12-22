@@ -34,7 +34,7 @@ In the [catalog](catalog.md), a command like `/grill-me` becomes `$grill-me` in 
 
 | Skill or plugin | In Codex |
 |---|---|
-| `suggester` | Works, with its own setup: see below. Plans of numbered steps are Claude Code only. |
+| `suggester` | Works, with its own setup: see below. Plans of numbered steps and suggestions from the work itself are Claude Code only. |
 | `claude-handoff` | Doesn't work. It launches a new Claude Code session. Use `handoff` instead and paste its summary into a new Codex session. |
 | `implement-spec`, `wayfinder`, `research` | Work, but they were written for Claude's sub-agents and its Skill tool. Codex follows them its own way, so results vary more. |
 | `taste-skill`, `searchfit-seo`, `ponytail` | Not included, because they live in their own repositories. Check each one's README for Codex support. |
