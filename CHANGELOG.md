@@ -1,9 +1,17 @@
 # Changelog
 
-Each plugin is versioned on its own. Update a plugin with `/plugin marketplace update iatee-skills`.
+Each plugin is versioned on its own. Update everything with `/plugin` → Marketplaces → iatee-skills → Update marketplace, or turn on auto-update in the same place.
 
 ## 2026-12-22
 
+- **suggester 1.20.0:** faster. After most file edits it now decides in about 20 ms instead of 180 ms that there is nothing to suggest, because it no longer starts Node.js for edits that can't match. The icon is 60% smaller.
+- **frontend 1.10.0:** `impeccable` 4.13.20. Its instructions are shorter, so it uses fewer tokens, and its launcher checks the downloaded engine against a checksum. The separate `foundations` command is gone. `searchfit-seo` 1.1.4 loads its agents and commands correctly and no longer puts promotion into content it writes for you.
+- **coding 1.3.0:** `code-review` also covers uncommitted and untracked files, `implement` commits before the review and reads the ticket's spec, `tdd` warns about mocks that drift from the real dependency, and `playwright-cli` follows its latest release.
+- **planning 1.5.0:** `wayfinder` doesn't call a map done while something is still unspecified, `grilling` looks up every fact before it finishes, and `setup-matt-pocock-skills` offers several glossaries only for a repo with several bounded contexts.
+- **sessions 1.1.0, writing 1.1.0:** `handoff` dates the document and tells the next agent to check its claims, and `teach` only cites pages it has opened.
+- **security 1.11.0:** `stripe-best-practices` with Stripe's updated tax guidance.
+- **observer 1.2.0:** `task-observer` 3.15.4.
+- **ponytail** 5.4.0, with the new `/ponytail-task-to-pr`. `taste-skill` stays at 2.0.0 on purpose: newer versions load only 2 of its 14 skills and are a 128 MB download.
 - **suggester 1.19.0:** suggests from the work itself, without you naming the topic. It watches which files Claude edits and which checks keep failing: a few edits to web pages bring up `accessibility`, Stripe code `stripe-best-practices`, migrations `supabase-postgres-best-practices`, and a test that fails three times `diagnosing-bugs`. At most three such notes per session, each skill once. The README has the full list. Claude Code only.
 - **frontend 1.9.0:** new `accessibility` skill by Addy Osmani, which audits and fixes sites to WCAG 2.2 AA. We added a workflow for building accessible pages from the start and corrected its large-text contrast sizes. Claude can use it on its own, and it's one of the checks suggested before you publish a website.
 

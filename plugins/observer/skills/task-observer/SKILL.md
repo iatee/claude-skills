@@ -1,11 +1,11 @@
 ---
 name: task-observer
-description: "Turns corrections, repeated workflows and judgement calls from work sessions into small, evidenced skill updates: logs each observation with its source, stages every change for your approval, and flags repeating work as new skills. Use during ANY multi-step task, agentic workflow, or work session. Also triggers in post-task feedback discussions and when the user mentions skill observations, the observation log, or skill taxonomy. Also known as \"One Skill to Rule Them All\" — trigger on this phrase too. IMPORTANT: invoke this skill before the FIRST tool call of any session and before writing or proposing a plan — any turn that will involve a tool call counts. This sentence is the session-start trigger and the only activation layer that survives an unreachable config file; pair it with a CLAUDE.md instruction or a session-start hook (references/environments.md). A subagent dispatched by a session already running it does not run it: it writes nothing and puts its findings in its report."
+description: "Turns corrections, repeated workflows and judgement calls from work sessions into small, evidenced skill updates: logs each observation with its source, stages every change for your approval, and flags repeating work as new skills. Use during ANY multi-step task, agentic workflow, or work session. Also triggers in post-task feedback discussions and when the user mentions skill observations, the observation log, or skill taxonomy. Also known as \"One Skill to Rule Them All\" — trigger on this phrase too. A subagent dispatched by a session already running it does not run it: it writes nothing and puts its findings in its report. IMPORTANT: otherwise, invoke this skill before the FIRST tool call of any session and before writing or proposing a plan — any turn that will involve a tool call counts. This sentence is the session-start trigger and the only activation layer that survives an unreachable config file; pair it with a CLAUDE.md instruction or a session-start hook (references/environments.md)."
 license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/one-skill-to-rule-them-all
-  version: "3.13.0"
+  version: "3.15.4"
   core_max_lines: "600"
 ---
 
@@ -44,13 +44,26 @@ with a YAML frontmatter header per observation, with resolved entries under
 elsewhere. "The observation log" in this skill, and in any skill that
 refers to it, means that directory. Every runnable snippet in this skill
 and its references takes that pinned absolute path, written
-`[ABSOLUTE PATH]` — substitute it when installing, exactly as in the
+`[ABSOLUTE PATH]` — the folder that CONTAINS `skill-observations/`, never that folder itself; substitute it when installing, exactly as in the
 activation block (a relative path reports an empty, clean backlog). **The substituted path routinely
 contains a space**, so every expansion of it stays double-quoted and no
 snippet feeds it through word splitting. **Every snippet here is bash, not
 POSIX `sh`**: invoke the snippets with bash explicitly. Why, in both cases:
 `references/observation-log.md` ("Snippets take a spaced path and run
 under bash").
+
+**Mandatory checkpoint after every 3rd completed todo item.** After marking
+the 3rd, 6th, 9th (etc.) item complete you must **write to disk** — not
+merely ask yourself whether anything is pending. Write any pending
+observation files (created only through `scripts/new-observation.sh` where it runs: How to Log), or append a one-line `no observations` acknowledgement
+to `skill-observations/checkpoints.log`: a remembered "ask whether" is not
+enforcement. That line is valid only when, since the last checkpoint, no
+user correction came, no memory or feedback file was written and no
+workaround followed a denial or failure; otherwise it names each and why
+it does not generalise. Roughly every third completion is the rule. A todo item is an item in any plan or task-list tool
+the host provides, and a call that completes several items counts each; where
+hooks exist, a counter does the counting (`references/environments.md`, "A
+plan-tool counter"). (Exception for a priced-write workspace: `references/environments.md`.)
 
 ## Reference files — load on demand, not up front
 
@@ -109,7 +122,7 @@ The `- [ ]` items under How to Log are ticked in the reply of the turn that writ
    the workspace-mount probe — one `ls` of the pinned path, carried INSIDE
    the session's first batched tool call; session-start skill loads ride in
    that same batch, never in an earlier one (`references/environments.md`,
-   "The probe rides inside the first batched call"). A pin still holding a
+   "The probe rides inside the first batched call"; with no pinned path in context before the load, the probe opens batch 2, recorded). A pin still holding a
    template placeholder, or not absolute, is an unfinished install, never
    probed (same file, "An unfilled pin is an unfinished install"). A failed probe is
    split by one `ls` of the pinned path's parent before any branch is chosen
@@ -170,8 +183,8 @@ The `- [ ]` items under How to Log are ticked in the reply of the turn that writ
    ```
 
    `scripts/session-start-scan.sh` is the scan (in `<skill directory>`); review
-   it there. Never cut its output with `tail`, `head` or `grep`: read it whole; a re-run
-   needing only findings, counts and entries uses `--brief` (`references/observation-scan.md`, "Scanning cheaply").
+   it there. Never cut its output with `tail`, `head` or `grep`: read it whole; a re-run inside a session
+   adds `--check` (writes nothing) and `--brief` (findings, counts, entries) (`references/observation-scan.md`, "Scanning cheaply").
    In a bridged session, through a device shell, or wherever a channel caps the
    output, load `references/observation-scan.md` ("The scan in a bridged session or
    a capped channel") first: never a per-skill grep instead, `.bin/` checked against the
@@ -200,18 +213,18 @@ The `- [ ]` items under How to Log are ticked in the reply of the turn that writ
    whose output a caller owns does neither: `references/environments.md`
    ("Sessions whose output channel is owned by a caller").
 - [ ] **4. Activation.** Once per session: if no CLAUDE.md (or equivalent)
-   activation instruction for this skill exists, suggest adding one
-   (`references/environments.md`); after a scan `GAP:` line, open with the
+   activation instruction for this skill exists at the workspace's scope (one project's block does not cover a user-scope workspace), suggest adding one
+   there (`references/environments.md`); after a scan `GAP:` line, open with the
    gap and the missing instruction, plainly. A block whose stamp (its first
    line) is older than the template's (never the `metadata.version`), or absent, is
    reported in one line with how it differs, the current block offered whole — never
-   written unasked. Run only once the skill is invoked, this step cannot
+   written unasked; the scan's `4 stamp=` makes that compare where the block's file is named. Run only once the skill is invoked, this step cannot
    detect a never-activated install; outside checks: that reference.
 - [ ] **5. Concurrency.** No shared log file to guard: each observation is its
    own file; re-read one before changing its *status* (How to Log). Parallel
    sessions on one skill log the same findings: a fan-out expects restatements.
 - [ ] **6. Targets and staged work.** Resolve each distinct `skill:` value in
-   the scanned frontmatter against the installed skill set and mention, in
+   the scanned frontmatter against the installed skill set — a target resolves where the loader finds its `SKILL.md`, never where a directory exists — and mention, in
    one line, any that no longer resolve — and any that resolve but cannot
    run, because presence in a listing is not capability
    (`references/skill-authoring.md`, "Runtime prerequisites"). Say what you
@@ -219,7 +232,7 @@ The `- [ ]` items under How to Log are ticked in the reply of the turn that writ
    fact about where you looked, not about the world.
    If `[workspace folder]/skill-updates/` (beside `skill-observations/`, never
    inside it; the scan's `staged:` line names it) holds anything, reconcile
-   it before announcing it, by `scripts/diff-staged.sh` (an ERROR is never clean):
+   it before announcing it, by `scripts/diff-staged.sh <staged-skill-dir> <live-skill-dir>`, once per staged skill directory (an ERROR is never clean):
    the procedure and its cases are in `references/weekly-review.md`
    ("Staged-work reconciliation gate") — load it before judging any entry. Then say "N staged updates awaiting review".
 - [ ] **7. First run, or a named past session.** If the log is empty and the
@@ -262,16 +275,16 @@ for one skill rarely share a name.
 **Check for a restatement before writing.** Before creating the file, list
 the open observations that name the same target skill at write
 time — never from the session-start scan, which a sibling session's write
-makes stale within minutes (`skill-load.sh` with
-`--query-only`, which writes no `loaded` line, or `find observation-log -name
+makes stale within minutes (`bash "<skill directory>/scripts/skill-load.sh" "[ABSOLUTE PATH]" <skill-name> --query-only`,
+root first and the option last, which writes no `loaded` line, or `find observation-log -name
 '*.md' -exec grep -l -E "^(skill|target_file):.*<bare-name>" {} +`) and read those titles. If the
 finding is the same one restated — the same rule, the same failure shape, a
 different example — extend the existing entry instead, never a new file
 (`references/observation-log.md`, "Editing an existing observation", holds
 the steps; the `title:` still names the finding in one line).
 
-**Validate the target at write time.** `skill:` names a skill that exists
-now and performs the operation the Issue describes, written as its bare
+**Validate the target at write time.** `skill:` names a skill whose `SKILL.md` the loader finds now (a directory is not a skill:
+`references/skill-authoring.md`, "Runtime prerequisites") and that performs the operation the Issue describes, written as its bare
 name (`plugin:name` only where two skills share it). If the right home is
 not a skill — an instructions file, a memory note, the register a routine
 reads — put that path in `target_file:`; a skill not yet built goes in `proposes_skill:`.
@@ -307,20 +320,6 @@ before proposing either.
 Write the observation file **within the same turn or the next, without
 interrupting the user's task** — never batch mentally for later; the act
 of writing is the enforcement mechanism.
-
-**Mandatory checkpoint after every 3rd completed todo item.** After marking
-the 3rd, 6th, 9th (etc.) item complete you must **write to disk** — not
-merely ask yourself whether anything is pending. Write any pending
-observation files, or append a one-line `no observations` acknowledgement
-to `skill-observations/checkpoints.log`: a remembered "ask whether" is not
-enforcement. That line is valid only when, since the last checkpoint, no
-user correction came, no memory or feedback file was written and no
-workaround followed a denial or failure; otherwise it names each and why
-it does not generalise. Roughly every third completion is the rule. A todo
-item is an item in any plan or task-list tool the host provides, and a call
-that completes several items counts each; where hooks exist, a counter does
-the counting (`references/environments.md`, "A plan-tool counter"). (Exception for a
-priced-write workspace: `references/environments.md`.)
 
 **A denied or failed write is not a read-only log.** A transient failure
 (an I/O error, a timeout, a tool error with no permission decision) gets
@@ -370,8 +369,8 @@ seen=$(cd "$d" && awk 'FNR==1 {n++; nextfile} END {print n+0}' [0-9]*.md 2>/dev/
     fm && /^status:/ {st=$ 2; gsub(/["\047]/, "", st)}   # spaced on purpose: a skill load with arguments rewrites a digit right after $ (validator warns)
     fm && /^resolved:/ {r=$ 2; gsub(/["\047]/, "", r)}' [0-9]*.md 2>/dev/null | while IFS= read -r x; do mv -n "$x" archive/ 2>/dev/null; if [ -e "$x" ]; then echo "NOTE: $x not archived — archive/$x exists or the move failed"; fi; done )   # one awk for the set, one mv per stale resolved file, never over an archived one; bash
 floor=$(sed '1!d; s/[^0-9]//g' "$d/archive/.id-floor" 2>/dev/null); floor=$((10#${floor:-0}))   # digits only: a CRLF or padded floor still reads
-ids=$(for p in "$d"/[0-9]*.md "$d"/archive/[0-9]*.md; do [ -e "$p" ] && printf '%s\n' "${p##*/}"; done | grep -oE '^[0-9]+')   # globs and builtins: no `ls` a profile alias can rebind
-[ "$(printf '%s' "$ids" | grep -c .)" -eq "$(find "$d" "$d/archive" -maxdepth 1 -name '[0-9]*.md' | wc -l)" ] || { echo "ID COMMAND BROKEN — the listing and find disagree on the prefixed files"; exit 1; }
+ids=$(for p in "$d"/[0-9]*.md "$d"/archive/[0-9]*.md; do [ -e "$p" ] && printf '%s\n' "${p##*/}"; done | grep -vE '^[12][0-9]{3}-[01][0-9]-[0-3][0-9]-' | grep -oE '^[0-9]+')   # globs and builtins: no `ls` a profile alias can rebind; a YYYY-MM-DD- name is a date, not an id
+[ "$(printf '%s' "$ids" | grep -c .)" -eq "$(find "$d" "$d/archive" -maxdepth 1 -name '[0-9]*.md' ! -name '[12][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]-*' | wc -l)" ] || { echo "ID COMMAND BROKEN — the listing and find disagree on the prefixed files"; exit 1; }
 hi=$(printf '%s\n' "$ids" | sort -n | tail -1); hi=$((10#${hi:-0}))   # from the files alone; 10#: a zero-padded prefix is not octal
 [ "$hi" -lt "$floor" ] && echo "NOTE: highest file id $hi is below .id-floor $floor — ids issued without a file; the new id goes above the floor"
 next_id=$(( (hi > floor ? hi : floor) + 1 ))      # never below the floor, whatever the listing saw
@@ -419,7 +418,7 @@ time** — an observation without a `status` field is treated as OPEN by
 reviews, never as nonexistent, and one without `siblings_checked:` counts
 as logged without a sibling check. A header the helper refuses creates no file
 (`references/observation-log.md`, "Frontmatter fields"); a body written by hand
-into the skeleton is checked by re-running the scan before the write is reported done.
+into the skeleton is checked by re-running the scan with `--check` before the write is reported done.
 
 ```markdown
 ---
@@ -466,7 +465,7 @@ section or rule; for new skills, scope and key components.]
 
 - [ ] **Every prose value is double-quoted, and so is a list entry holding a
 colon.** `title`, `siblings_checked`, `area`, `session_context`,
-`resolution`, `parked_until` and `reference` carry free text, which contains `: `;
+`resolution`, `parked_until` and `reference` carry free text, which contains `: ` or ` #`;
 a plugin-scoped name in a `[]` list (`[plugin:name]`) is quoted too (`"…"`, inner
 `"` as `\"`); bare kebab-case names, dates and status words stay bare. Load
 `references/observation-log.md` ("Frontmatter fields") for why and the drift.
@@ -538,8 +537,8 @@ application is reserved for the triggers under "Acting on Observations". Never
 routinely offer "apply now vs leave for next review": for users who run regular
 reviews it is friction, and one who always defers has said so once.
 **Log-and-defer means the observation is the sole carrier of the change.**
-When a loaded open observation changes what you are about to do, surface it
-once, at a natural break, with accept / opt-out, and append the answer to its
+When a loaded open observation changes what you are about to do, apply it first,
+then say so once, at a natural break, with the opt-out, and append the answer to its
 `use_evidence:`; writing the rule anywhere a later run reads it is acting on
 it: `references/acting-on-observations.md` ("Using an open observation in this task").
 

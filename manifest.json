@@ -3,14 +3,14 @@
   "sources": {
     "mattpocock": {
       "repo": "mattpocock/skills",
-      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "author": "Matt Pocock",
       "license": "MIT",
       "licenseFile": "LICENSE"
     },
     "impeccable": {
       "repo": "pbakaus/impeccable",
-      "commit": "89dd7ea1627fa5a68fc528212293fa9e46ee8972",
+      "commit": "e5dff61ece40654c2c8e7eb0b8149eab3c3b25f7",
       "author": "Paul Bakaus",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE",
@@ -18,7 +18,7 @@
     },
     "playwright": {
       "repo": "microsoft/playwright-cli",
-      "commit": "0083b63cac8b784c3fe163785b481c4734edbe26",
+      "commit": "e21cc1fbaaff0f57dedc4e1a07f174978f729403",
       "author": "Microsoft",
       "license": "Apache-2.0",
       "licenseFile": "LICENSE"
@@ -32,7 +32,7 @@
     },
     "rebelytics": {
       "repo": "rebelytics/one-skill-to-rule-them-all",
-      "commit": "48a5ee904be716bdee89d26af64917e663a5f172",
+      "commit": "bd8c7987728da405f5129de8c07b943f68155fc8",
       "author": "Eoghan Henn / rebelytics.com",
       "license": "CC-BY-4.0",
       "licenseFile": "LICENSE"
@@ -81,7 +81,7 @@
     },
     "stripe": {
       "repo": "stripe/ai",
-      "commit": "8d96446740143586ef7f4d88e65873669764ab8b",
+      "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
       "author": "Stripe",
       "license": "MIT",
       "licenseFile": "LICENSE"
@@ -104,7 +104,7 @@
     "to-questionnaire":         { "plugin": "planning", "source": "mattpocock", "path": "skills/productivity/to-questionnaire" },
     "wayfinder": {
       "plugin": "planning", "source": "mattpocock", "path": "skills/engineering/wayfinder",
-      "patches": [{ "file": "SKILL.md", "find": "by calling the Skill tool with \"prototype\"", "replace": "by calling the Skill tool with \"planning:prototype\"" }],
+      "patches": [{ "file": "SKILL.md", "find": "Call the Skill tool with \"prototype\"", "replace": "Call the Skill tool with \"planning:prototype\"" }],
       "changes": "Calls `planning:prototype`, vendored alongside it, so another plugin's `prototype` skill can't answer instead."
     },
     "prototype":                { "plugin": "planning", "source": "mattpocock", "path": "skills/engineering/prototype" },
@@ -125,7 +125,11 @@
       ],
       "changes": "Added `disable-model-invocation: true`, so the seven-persona debate runs only when asked for (or suggested), not on every \"should I\". The Council reads the material it reviews and cites specific parts of it, notes each persona's position independently before the debate (with subagents when the stakes are high), never invents numbers or sources, writes in the user's language, has calibration rows for reviewing artifacts and security decisions, and ends the verdict with a BASIS line that caps confidence at what was actually examined."
     },
-    "setup-matt-pocock-skills": { "plugin": "planning", "source": "mattpocock", "path": "skills/engineering/setup-matt-pocock-skills" },
+    "setup-matt-pocock-skills": {
+      "plugin": "planning", "source": "mattpocock", "path": "skills/engineering/setup-matt-pocock-skills",
+      "patches": [{ "file": "SKILL.md", "find": "On GitLab, end the `### Issue tracker` summary with: \"Write merge request (MR) descriptions with the `pr` skill.\"\n\n", "replace": "" }],
+      "changes": "Removed a pointer to the `pr` skill, which this collection doesn't include."
+    },
 
     "implement": {
       "plugin": "coding", "source": "mattpocock", "path": "skills/engineering/implement",
@@ -147,7 +151,7 @@
     "codebase-design":               { "plugin": "coding", "source": "mattpocock", "path": "skills/engineering/codebase-design" },
     "improve-codebase-architecture": { "plugin": "coding", "source": "mattpocock", "path": "skills/engineering/improve-codebase-architecture" },
     "resolving-merge-conflicts":     { "plugin": "coding", "source": "mattpocock", "path": "skills/engineering/resolving-merge-conflicts", "removedUpstream": true },
-    "setup-pre-commit":              { "plugin": "coding", "source": "mattpocock", "path": "skills/misc/setup-pre-commit" },
+    "setup-pre-commit":              { "plugin": "coding", "source": "mattpocock", "path": "skills/misc/setup-pre-commit", "removedUpstream": true },
     "playwright-cli": {
       "plugin": "coding", "source": "playwright", "path": "skills/playwright-cli",
       "patches": [{ "file": "SKILL.md", "find": "description: Automate browser interactions, test web pages and work with Playwright tests.\n", "replace": "description: Automate browser interactions, test web pages and work with Playwright tests. Use when Claude should open a website, click through it, fill forms, take screenshots or check a page in a real browser, or write and run Playwright tests.\n" }],

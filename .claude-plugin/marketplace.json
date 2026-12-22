@@ -19,13 +19,13 @@
     },
     {
       "name": "searchfit-seo",
-      "source": { "source": "url", "url": "https://github.com/searchfit/searchfit-seo.git", "sha": "c324a2e87c4dd84fe6bd6d55e45272acdd090afd" },
+      "source": { "source": "url", "url": "https://github.com/searchfit/searchfit-seo.git", "sha": "345175fd781567d699c7a7af10f1e9614d2aa3d3" },
       "description": "SEO and AI-search visibility: audits, technical SEO, keyword clustering, schema markup and content planning. By SearchFit.ai, MIT. Installed with frontend.",
       "category": "marketing"
     },
     {
       "name": "ponytail",
-      "source": { "source": "url", "url": "https://github.com/DietrichGebert/ponytail.git", "sha": "6f1c2bfff0c837d268929a7c4e490918eb4fab29" },
+      "source": { "source": "url", "url": "https://github.com/DietrichGebert/ponytail.git", "sha": "c01848810e995f356b91dfcf5d1d24fa8c5dda67" },
       "description": "Opt-in: lazy senior dev mode. Pushes Claude to the smallest solution that works. Changes every session, so it is not in all. By Dietrich Gebert, MIT.",
       "category": "productivity"
     },

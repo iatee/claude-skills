@@ -25,4 +25,4 @@ jobs:
         run: |
           npm install -g @anthropic-ai/claude-code
           claude plugin validate .
-          for plugin in plugins/* directory/*; do claude plugin validate "$plugin"; done
+          printf '%s\n' plugins/* directory/* | xargs -n 1 -P 4 claude plugin validate

@@ -7,10 +7,11 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Matt Pocock
 
 - **Upstream:** https://github.com/mattpocock/skills
-- **Commit:** [`adadb05`](https://github.com/mattpocock/skills/tree/adadb05629fd2a12717e1db6b4aa698116b6c3c9)
+- **Commit:** [`6634aff`](https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb)
 - **License:** MIT
-- **Skills:** `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `to-questionnaire`, `wayfinder`, `prototype`, `triage`, `research`, `setup-matt-pocock-skills`, `implement`, `implement-spec`, `tdd`, `diagnosing-bugs`, `code-review`, `codebase-design`, `improve-codebase-architecture`, `resolving-merge-conflicts` (no longer upstream; copy from an earlier release), `setup-pre-commit`, `wizard`, `writing-for-agents`, `writing-fragments`, `writing-shape`, `teach`, `wait-what`, `handoff`, `claude-handoff`, `retro`
+- **Skills:** `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `to-questionnaire`, `wayfinder`, `prototype`, `triage`, `research`, `setup-matt-pocock-skills`, `implement`, `implement-spec`, `tdd`, `diagnosing-bugs`, `code-review`, `codebase-design`, `improve-codebase-architecture`, `resolving-merge-conflicts` (no longer upstream; copy from an earlier release), `setup-pre-commit` (no longer upstream; copy from an earlier release), `wizard`, `writing-for-agents`, `writing-fragments`, `writing-shape`, `teach`, `wait-what`, `handoff`, `claude-handoff`, `retro`
 - **Changes to `wayfinder`:** Calls `planning:prototype`, vendored alongside it, so another plugin's `prototype` skill can't answer instead.
+- **Changes to `setup-matt-pocock-skills`:** Removed a pointer to the `pr` skill, which this collection doesn't include.
 - **Changes to `implement`:** Calls `coding:code-review` instead of `code-review`, which Claude Code's built-in review command shadows.
 - **Changes to `implement-spec`:** Calls `coding:code-review` instead of `code-review`, which Claude Code's built-in review command shadows.
 - **Changes to `tdd`:** Points to `coding:code-review` instead of `code-review`, which Claude Code's built-in review command shadows.
@@ -18,7 +19,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Paul Bakaus
 
 - **Upstream:** https://github.com/pbakaus/impeccable
-- **Commit:** [`89dd7ea`](https://github.com/pbakaus/impeccable/tree/89dd7ea1627fa5a68fc528212293fa9e46ee8972)
+- **Commit:** [`e5dff61`](https://github.com/pbakaus/impeccable/tree/e5dff61ece40654c2c8e7eb0b8149eab3c3b25f7)
 - **License:** Apache-2.0
 - **Skills:** `impeccable`
 - Includes upstream `NOTICE.md`, which credits further authors.
@@ -26,7 +27,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Microsoft
 
 - **Upstream:** https://github.com/microsoft/playwright-cli
-- **Commit:** [`0083b63`](https://github.com/microsoft/playwright-cli/tree/0083b63cac8b784c3fe163785b481c4734edbe26)
+- **Commit:** [`e21cc1f`](https://github.com/microsoft/playwright-cli/tree/e21cc1fbaaff0f57dedc4e1a07f174978f729403)
 - **License:** Apache-2.0
 - **Skills:** `playwright-cli`
 - **Changes to `playwright-cli`:** Added a "Use when" sentence to the description, so Claude knows when to reach for it.
@@ -42,7 +43,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Eoghan Henn / rebelytics.com
 
 - **Upstream:** https://github.com/rebelytics/one-skill-to-rule-them-all
-- **Commit:** [`48a5ee9`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/48a5ee904be716bdee89d26af64917e663a5f172)
+- **Commit:** [`bd8c798`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/bd8c7987728da405f5129de8c07b943f68155fc8)
 - **License:** CC-BY-4.0
 - **Skills:** `task-observer`
 - **Changes to `task-observer`:** Copied the skill folder only; the repository's README, user guide, evals and its experimental task-observer-flush plugin were left out. Skill content is unchanged.
@@ -98,7 +99,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Stripe
 
 - **Upstream:** https://github.com/stripe/ai
-- **Commit:** [`8d96446`](https://github.com/stripe/ai/tree/8d96446740143586ef7f4d88e65873669764ab8b)
+- **Commit:** [`a5ce32a`](https://github.com/stripe/ai/tree/a5ce32a26dfa46cc41835fb33dbbf0b1d7443618)
 - **License:** MIT
 - **Skills:** `stripe-best-practices`
 - **Changes to `stripe-best-practices`:** Added `disable-model-invocation: true`: it runs when you start it (or the suggester names it), so its description stays out of every session.

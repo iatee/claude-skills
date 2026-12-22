@@ -1,6 +1,6 @@
 {
   "name": "sessions",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Carry work between sessions: handoffs to a fresh agent and session retrospectives. Skills by Matt Pocock.",
   "author": { "name": "Iatee", "url": "https://github.com/iatee" },
   "homepage": "https://skills.garciabaertsch.com",

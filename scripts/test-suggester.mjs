@@ -3,10 +3,18 @@
 // plugins and transcripts, and checks what it tells Claude. Needs nothing installed.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+// Most of the time goes to starting Node.js for each hook call, so the cases are split over parallel copies of this script.
+const SHARDS = 4;
+if (!process.env.SHARD) {
+  const run = (shard) => new Promise((done) => spawn(process.execPath, [import.meta.filename], { env: { ...process.env, SHARD: String(shard) }, stdio: "inherit" }).on("close", done));
+  const codes = await Promise.all(Array.from({ length: SHARDS }, (_, shard) => run(shard)));
+  process.exit(codes.every((code) => code === 0) ? 0 : 1);
+}
 
 const HOOK = path.resolve(import.meta.dirname, "..", "plugins", "suggester", "scripts", "suggest.mjs");
 const config = fs.mkdtempSync(path.join(os.tmpdir(), "suggester-test-"));
@@ -81,7 +89,7 @@ const work = (calls, transcript = "go.jsonl", extra = {}) => {
   session++;
   return calls.map(([hook_event_name, tool_input]) => {
     const input = JSON.stringify({ hook_event_name, tool_input, session_id: `test-${session}`, transcript_path: path.join(config, transcript), cwd: config, ...extra });
-    const out = execFileSync("node", [path.join(path.dirname(HOOK), "activity.mjs")], { input, env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+    const out = execFileSync("sh", [path.join(path.dirname(HOOK), "activity.sh")], { input, env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config, CLAUDE_PLUGIN_ROOT: path.dirname(path.dirname(HOOK)) }, encoding: "utf8" });
     return out ? JSON.parse(out).hookSpecificOutput.additionalContext : "";
   });
 };
@@ -314,6 +322,30 @@ const cases = {
     write("skill-suggester/toolkit-codex.json", JSON.stringify({ lastRun: Date.now(), summary: "1 skill unused", sessions: 6, announced: false }));
     assert.match(sessionStart({}, ["--codex"]), /1 skill unused\..*read .*skills\/toolkit\/SKILL\.md and follow it/);
   },
+  "the shell prefilter lets every signal through, and nothing else"() {
+    // A stand-in for Node.js that only says it was started.
+    write("fake/node", "#!/bin/sh\ncat >/dev/null\nprintf ran");
+    fs.chmodSync(path.join(config, "fake/node"), 0o755);
+    const env = { ...process.env, PATH: `${path.join(config, "fake")}:${process.env.PATH}`, CLAUDE_PLUGIN_ROOT: config };
+    const passes = ([hook_event_name, tool_input]) =>
+      execFileSync("sh", [path.join(path.dirname(HOOK), "activity.sh")], { input: JSON.stringify({ hook_event_name, tool_input }), env, encoding: "utf8" }) === "ran";
+    const samples = {
+      failing: [fail("npm test")],
+      "firebase-rules": ["/p/firestore.rules", "/p/storage.rules", "/p/database.rules.json"].map((f) => edit(f)),
+      stripe: ['"@stripe/stripe-js"', "'stripe'", "import stripe", "api.stripe.com", "constructEvent"].map((text) => edit("/p/pay.py", text)),
+      postgres: ["/p/supabase/migrations/1.ts", "/p/supabase/schemas/a.txt", "/p/db/migrations/1.sql", "C:\\p\\supabase\\migrations\\1.sql"].map((f) => edit(f)),
+      "sign-in-and-uploads": ["auth", "Login", "signIn", "sign-up", "Uploads", "webhook"].map((name) => edit(`/p/${name}.go`)),
+      offline: ["/p/site.webmanifest", "/p/sw.js", "/p/sw.ts", "/p/serviceWorker.js", "/p/service-worker.ts"].map((f) => edit(f)),
+      motion: ["@keyframes a", '"framer-motion"', "'motion/react'", '"gsap"'].map((text) => edit("/p/a.ts", text)),
+      "agent-docs": ["/p/CLAUDE.md", "/p/AGENTS.md", "/p/SKILL.md"].map((f) => edit(f)),
+      "web-pages": ["html", "jsx", "tsx", "vue", "svelte", "astro"].map((ext) => edit(`/p/a.${ext}`)),
+      "web-design": ["css", "scss"].map((ext) => edit(`/p/a.${ext}`)),
+    };
+    const signals = Object.keys(JSON.parse(fs.readFileSync(path.join(path.dirname(HOOK), "..", "activity.json"), "utf8"))).filter((key) => !key.startsWith("$"));
+    assert.deepEqual(Object.keys(samples).sort(), signals.sort());
+    for (const [key, calls] of Object.entries(samples)) for (const call of calls) assert.ok(passes(call), `${key}: ${JSON.stringify(call)}`);
+    for (const call of [edit("/p/README.md"), edit("/p/server.ts", "const a = 1;"), edit("/p/data.json")]) assert.ok(!passes(call), JSON.stringify(call));
+  },
   "filler words alone don't make a match"() {
     assert.equal(run("can we get the sugester to work in codek too? and btw my suggester never suggested something"), "");
   },
@@ -326,7 +358,7 @@ const cases = {
 };
 
 let failed = 0;
-for (const [name, test] of Object.entries(cases)) {
+for (const [name, test] of Object.entries(cases).filter((_, i) => i % SHARDS === Number(process.env.SHARD))) {
   try {
     test();
     console.log(`✔ ${name}`);
