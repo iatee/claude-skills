@@ -36,7 +36,6 @@ Pick the mode from the request:
 7. **Deletion deletes.** A `deleted_at` column hides data, it doesn't erase it. Delete or irreversibly anonymize the row, then the copies: uploads, search index, cache, email list, analytics, error tracker, payment provider. Keep only what a law requires, such as invoices, and say so. Backups expire on their own schedule, and a restore must replay the deletions.
 8. **Export works.** People can get their data in a common format such as JSON. Check that the export contains only their own data, not other people's messages or details.
 9. **Consent is a real choice.** Where consent is needed, nothing loads before it, "Reject" is as easy as "Accept" and on the same layer, purposes are separate, and withdrawing is as easy as giving. Test it: a banner that doesn't block anything is worse than none.
-
 10. **Assume every response is read.** Return named fields, never whole records. Check on the server that this user, in this company, may see each one. Tables and buckets start closed.
 11. **Real data stays out of the project.** No customer or company data or credentials in seeds, tests, prompts, screenshots, the repository or the browser bundle. Previews get made-up data.
 

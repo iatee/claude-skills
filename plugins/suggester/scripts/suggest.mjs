@@ -43,7 +43,7 @@ try {
 
 // `message` is shown to the user as it is, so a suggestion doesn't depend on Claude passing it on.
 const say = (context, message) => {
-  process.stdout.write(JSON.stringify({ systemMessage: message, hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context } }));
+  if (context) process.stdout.write(JSON.stringify({ systemMessage: message, hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context } }));
   process.exit(0);
 };
 // Names only, grouped by plugin: reading the whole file (a line per skill) would cost Claude ~10x the tokens.
@@ -102,6 +102,10 @@ const sessionFile = path.join(STATE_DIR, "sessions", `${input.session_id ?? "unk
 const shown = new Set(readJson(sessionFile, []));
 const used = usedIn(transcript);
 
+// A prompt can bring up both: "make it look nicer, then commit and push".
+const notes = [];
+const finish = () => say(notes.map((n) => n.context).join("\n\n"), notes.map((n) => n.message).join("\n"));
+
 // Milestones, like publishing a site: point to the checks people forget, once per session.
 const milestones = { ...readJson(path.join(import.meta.dirname, "..", "milestones.json"), {}), ...settings.milestones };
 for (const [key, m] of Object.entries(milestones)) {
@@ -125,19 +129,20 @@ for (const [key, m] of Object.entries(milestones)) {
   for (const k of [key, ...(m.covers ?? [])]) shown.add(`milestone:${k}`);
   for (const s of picked) shown.add(s.id);
   writeJson(sessionFile, [...shown]);
-  say(
-    [
+  notes.push({
+    context: [
       `Skill suggester: ${m.message}. These installed skills cover it:`,
       ...picked.map((s) => `- ${CMD}${s.id}: ${s.description.slice(0, 160)}`),
       `Before doing what was asked, add one short line to your reply, such as "💡 Before you ${m.before ?? "continue"}: **${CMD}<skill>** for <what>, **${CMD}<skill>** for <what>." Never run them unasked. They are installed: the user starts them by typing the command, and skills only the user can start are hidden from your skill list, so a skill missing from that list is no reason to skip it.`,
     ].join("\n"),
-    `💡 Before you ${m.before ?? "continue"}: ${picked.map((s) => CMD + s.id).join("  ")}`,
-  );
+    message: `💡 Before you ${m.before ?? "continue"}: ${picked.map((s) => CMD + s.id).join("  ")}`,
+  });
+  break;
 }
 
 // Too short to judge, or the user already picked a skill ("fix these, then /impeccable polish").
-if (/^[/$]/.test(prompt) || prompt.split(/\s+/).length < 4) process.exit(0);
-if ([...prompt.matchAll(/(?<=\s)[/$]([a-z][\w:-]*)/gi)].some(([, name]) => findSkill(skills(), name))) process.exit(0);
+if (/^[/$]/.test(prompt) || prompt.split(/\s+/).length < 4) finish();
+if ([...prompt.matchAll(/(?<=\s)[/$]([a-z][\w:-]*)/gi)].some(([, name]) => findSkill(skills(), name))) finish();
 
 const heavy = settings.heavy ?? DEFAULT_HEAVY;
 const isHeavy = (s) => s.userOnly || heavy.some((h) => s.name === h || s.name.startsWith(`${h}-`));
@@ -150,21 +155,23 @@ for (const [name, words] of Object.entries(settings.triggers ?? {})) triggers[na
 const prefer = new Set(settings.prefer ?? ["iatee-skills"]);
 const preferred = (s) => s.marketplace === null || prefer.has(s.marketplace);
 
-// Only the best match, or none: when that one was already suggested or used, a weaker one would just be noise.
-const best = score(prompt, skills(), triggers, preferred)[0];
-if (!best || best.score < THRESHOLD || shown.has(best.skill.id) || used(best.skill)) process.exit(0);
+// Only the best match. When that one was already suggested or used, the next one needs a trigger phrase of its own.
+const seen = (s) => shown.has(s.id) || used(s);
+const best = score(prompt, skills(), triggers, preferred).find((r, i) => r.score >= THRESHOLD && !seen(r.skill) && (i === 0 || r.phraseHit));
+if (!best) finish();
 const { skill } = best;
 writeJson(sessionFile, [...shown, skill.id]);
 
 const cut = (text, n) => (text.length > n ? `${text.slice(0, n).replace(/\s+\S*$/, "")}…` : text);
 const heavySkill = isHeavy(skill);
-say(
-  [
+notes.push({
+  context: [
     "Skill suggester: this installed skill might fit the request. If it plainly doesn't, ignore this note.",
     `- ${CMD}${skill.id} (${heavySkill ? "suggest to the user" : "you may use it yourself"}): ${cut(skill.description, 160)}`,
     heavySkill
       ? `Never run it unasked. If it fits, end your reply with one line on its own: "💡 **${CMD}${skill.id}** could help here: <why>."`
       : `If it fits, use it, and say so in one line on its own: "💡 Using **${CMD}${skill.id}** for <why>."`,
   ].join("\n"),
-  `💡 ${CMD}${skill.id} could help here: ${cut(skill.description.split(/(?<=\.)\s/)[0], 90)}`,
-);
+  message: `💡 ${CMD}${skill.id} could help here: ${cut(skill.description.split(/(?<=\.)\s/)[0], 90)}`,
+});
+finish();

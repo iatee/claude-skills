@@ -4,7 +4,7 @@ Claude Code has more skills than anyone remembers. The suggester reads each prom
 
 > 💡 /planning:grill-me could help here: A relentless interview to sharpen a plan or design.
 
-Claude gets the same note. If the skill is one that only you can start, Claude ends its reply with why it fits. If Claude is allowed to use it on its own, it may simply do so, and says so in one line ("💡 Using **/vibe-security** to check the payment code"). The suggester never starts a skill that you have to run yourself. Skills only you can start are also listed for Claude once per session, so it recognizes when one fits in any wording or language, not just the words the suggester matches. It stays quiet when nothing fits, names one skill at a time and each at most once per conversation, and works with every skill you have installed, from any plugin or marketplace.
+Claude gets the same note. If the skill is one that only you can start, Claude ends its reply with why it fits. If Claude is allowed to use it on its own, it may simply do so, and says so in one line ("💡 Using **/vibe-security** to check the payment code"). The suggester never starts a skill that you have to run yourself. Skills only you can start are also listed for Claude once per session, so it recognizes when one fits in any wording or language, not just the words the suggester matches. It stays quiet when nothing fits, names one skill at a time (plus the checks before a milestone, when your prompt mentions one) and each at most once per conversation, and works with every skill you have installed, from any plugin or marketplace.
 
 Part of [Claude Skills](https://skills.garciabaertsch.com), an unofficial, personal collection. Not affiliated with or endorsed by Anthropic.
 
@@ -50,7 +50,7 @@ The same works for other moments:
 | "go to production", "ready to launch", "submit to the app store" (any app) | `vibe-security`, `/security-review`, `privacy`, a deploy checklist |
 | "make the repo public", "open source it" | `vibe-security`, `/security-review`, for keys and secrets in the code and its history |
 | "live mode", "accept payments", "start charging" | `vibe-security`, `/security-review` |
-| "open a PR", "ready to merge", "push the changes" | a code review, `/security-review`, `vibe-security`, `/simplify` |
+| "commit and push", "open a PR", "ready to merge" | a code review, `/security-review`, `vibe-security`, `/simplify` |
 | "cut a release", "publish to npm" | a deploy checklist, a code review, `/security-review`, docs |
 | "done for today", "wrapping up" | `handoff` and `retro` |
 
@@ -141,7 +141,7 @@ When you run a step of a remembered plan, the hook adds a one-line note telling 
 - `"toolkit"`: `false` turns off the monthly toolkit check.
 - `"share"`: `false` stops Claude offering to share the counts from that check.
 - `"heavy"`: skill names that should only ever be suggested, never used by Claude on its own.
-- `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`. A `*` stands for up to five words, which helps with split verbs: `"funktioniert * nicht"`.
+- `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`. They can be patterns: `"(site|page) looks (old|dated)"` matches either word, `"improve*"` any ending, and a `*` between two words up to five others, as in `"funktioniert * nicht"`.
 - `"prefer"`: marketplaces whose skills count extra when matching, so large plugin packs don't crowd them out. Defaults to `["iatee-skills"]`; your own skill folders always count extra. Skills from other marketplaces are still suggested when they clearly fit better. For example, `["iatee-skills", "my-team"]`.
 - `"milestones"`: your own moments, or changes to the built-in ones under the same name. For example, to have your own `brand-check` skill suggested before a newsletter goes out:
 

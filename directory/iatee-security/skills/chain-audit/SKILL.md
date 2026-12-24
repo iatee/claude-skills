@@ -15,6 +15,7 @@ It works with the other skills in this plugin instead of repeating them:
 |---|---|
 | Common holes in AI-built apps (keys, open tables, client-side trust) | `vibe-security`, run in step 4 |
 | Code-level web rules (IDOR, XSS, CSRF, SSRF, uploads, injection) | `vibesec`'s references, read in step 5 and followed for every fix |
+| Where personal and company data leaks, trackers, deletion, privacy notice | `privacy`, run in step 4 and read in step 5 |
 | Threat model, the domains around the code, chains, operations, coverage | this skill |
 
 If those skills aren't installed, do their part from [references/web-platform.md](references/web-platform.md) and [references/chains.md](references/chains.md), and say so in the report.
@@ -46,7 +47,7 @@ When the code can't be run (`--report-only` on someone else's code, no runtime a
 | ASVS target | Level 1 | Level 2 | Level 3 for the critical paths |
 | Threat model | assets and boundaries only | STRIDE per boundary | STRIDE plus attacker profiles and abuse cases |
 | Domains (step 5) | identity, secrets, web basics | all | all, plus fuzzing and a crypto review |
-| Reading | SKILL.md, identity-access 1-4, web-platform 4-5, the stack's section in stacks.md; nothing else unless a finding needs it | references as the map needs | all references |
+| Reading | SKILL.md, identity-access 1-4, data-crypto 1, web-platform 4-5, the stack's section in stacks.md; nothing else unless a finding needs it | references as the map needs | all references |
 | Effort | about a third of a standard run: map, secrets and dependency scans, the authorization matrix, the top three chains | full | full |
 | Proofs | top chains | every chain | every chain, plus fuzzing of parsers |
 | Verification | rerun scans | rerun plus a red-team subagent on the fixes | the same, plus a restore test and an incident drill on paper |
@@ -80,17 +81,15 @@ Follow [references/threat-model.md](references/threat-model.md): who would attac
 
 ## 4. Baseline scans
 
-Run what the stack supports; say which ran and which didn't. Get missing tools without polluting the machine: Docker images (`ghcr.io/gitleaks/gitleaks`, `aquasec/trivy`, `semgrep/semgrep`), `pipx run`/`uvx` (zizmor, pip-audit, semgrep), release binaries from GitHub into a scratch folder (version from `gh api repos/OWNER/REPO/releases/latest`, or `git ls-remote --tags https://github.com/OWNER/REPO | sort -V | tail -1` when the API is blocked), or a package manager the user already uses. Ask before installing anything globally, and never install tools inside the audited repo. A tool that can't be had is listed as "not run" with what replaced it (e.g. "secrets: searched by reading code only"), never replaced by a guess. A zero exit code doesn't prove a scanner ran: check that it loaded rules and produced results.
+Run what the stack supports; say which ran and which didn't. How to get missing tools without polluting the machine, what to use when one is blocked, and how to keep scanners off paths you may not read: [references/scanners.md](references/scanners.md). A tool that can't be had is listed as "not run" with what replaced it, never replaced by a guess. A zero exit code doesn't prove a scanner ran: check that it loaded rules and produced results.
 
 - Secrets in tree **and history:** `gitleaks git --redact`. A key that was ever committed must be rotated, not just deleted.
 - Dependencies: `npm audit --package-lock-only --omit=dev` on a copy of `package.json` and the lockfile outside the repo (avoids the repo's `.npmrc` and scripts), `pip-audit`, `dotnet list package --vulnerable --include-transitive`, `govulncheck ./...`. Report advisories as reachable or "reachability not checked".
-- Static analysis: `semgrep scan --config auto`. If semgrep.dev is unreachable, clone `github.com/semgrep/semgrep-rules`, keep only the `*.yaml` rule files for the repo's languages that contain `category: security` (`grep -rl 'category: security'`), and pass those with `--config`. On a small TypeScript app this took the result from 256 style and i18n hits to 3 reviewable ones.
+- Static analysis: `semgrep scan --config auto`.
 - Containers and IaC: `trivy fs .` and `trivy config .`.
 - CI: `zizmor .github/workflows`.
-- Paths you may not read (vendored secrets, someone else's data, calibration answer keys): copy the repo to a scratch folder without them (`tar --exclude=…`) and point every scanner and grep at the copy. History scans can't exclude paths; skip them and say so.
-- Fallbacks when a tool can't be had: trivy without its vulnerability database (download blocked) still runs `trivy config` with built-in checks, so use the language's own audit tool for dependencies and note "trivy fs: DB unavailable"; for secrets, semgrep's secret rules plus `git log -p` grepped for key formats, including JSON/JWK private keys (`"kty"` together with `"d":`), which neither catches by default; for pip-audit on conflicting pins, audit the pinned subset with `--no-deps --disable-pip` and list the rest as not audited; zizmor with `--offline` when the GitHub API is unreachable.
 - Scanner silence is not evidence of safety. Static analysis rarely finds authorization, token, SSRF or business-logic flaws; those come from the authorization matrix and from reading the code.
-- `vibe-security`'s audit, if installed: start it with the Skill tool, or read its SKILL.md from the plugin folder and follow it.
+- `vibe-security`'s audit and `privacy`'s leak check (`references/leaks.md` in its folder), if installed: start each with the Skill tool, or read its files from the plugin folder and follow them.
 
 Every result becomes a finding or a primitive for step 6, not a raw paste.
 
@@ -101,13 +100,13 @@ Go through each domain with its reference. Read only the sections that apply to 
 | Domain | Reference | Also read |
 |---|---|---|
 | Identity and access: login, MFA, recovery, sessions, tokens, OAuth, the authorization matrix | [identity-access.md](references/identity-access.md) | vibesec `auth-and-access.md` |
-| Data and crypto: secrets lifecycle, encryption, hashing, keys, personal data, privacy law, retention, backups | [data-crypto.md](references/data-crypto.md) | |
+| Data and crypto: secrets lifecycle, encryption, hashing, keys, personal data, privacy law, retention, backups | [data-crypto.md](references/data-crypto.md) | privacy `leaks.md`, `law.md` |
 | Web and API platform: headers, CSP, CORS, cookies, API design, input and output handling | [web-platform.md](references/web-platform.md) | vibesec `client-and-browser.md`, `server-and-data.md`, `urls-files.md` |
 | Abuse and resilience: business logic, rate limits, resource exhaustion, cost, availability | [abuse-resilience.md](references/abuse-resilience.md) | |
 | Runtime and infrastructure: containers, hosts, network, TLS, homelab | [runtime-ops.md](references/runtime-ops.md) sections 1-3 | [stacks.md](references/stacks.md) |
 | Supply chain and CI | [ci-baseline.md](references/ci-baseline.md) | |
 | AI and agents: prompt injection, tool reach, output handling, cost | [ai-agents.md](references/ai-agents.md) | |
-| Operations: logging, detection, backups and restore, incident response | [runtime-ops.md](references/runtime-ops.md) sections 4-6 | |
+| Operations: logging, detection, backups and restore, incident response | [runtime-ops.md](references/runtime-ops.md) sections 4-6 | [data-crypto.md](references/data-crypto.md) section 5 |
 
 Stack-specific traps for every domain are in [references/stacks.md](references/stacks.md).
 
@@ -144,7 +143,7 @@ Unless `--report-only`:
 - Rerun every proof and the baseline scans.
 - Standard and deep: hand the diff of the fixes and the chain list to a fresh subagent with one job, "bypass these fixes", under the same ground rules (local only, write tests not attacks on live systems). Fix what it finds. A fix is done when the red team can't get through it.
 - Fill the coverage matrix from [references/coverage.md](references/coverage.md): every ASVS chapter for the target level marked covered, open, verify on server, not applicable (with reason) or not checked. "Not checked" is allowed but never hidden.
-- Deep: walk through a restore from backup and a "key leaked" incident on paper using [runtime-ops.md](references/runtime-ops.md) section 6; record the gaps.
+- Deep: walk through a restore from backup and a "key leaked" incident on paper using [runtime-ops.md](references/runtime-ops.md) section 6 and [data-crypto.md](references/data-crypto.md) section 5; record the gaps.
 
 ## 10. Keep it secure
 

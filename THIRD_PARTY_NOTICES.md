@@ -7,7 +7,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Matt Pocock
 
 - **Upstream:** https://github.com/mattpocock/skills
-- **Commit:** [`6634aff`](https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb)
+- **Commit:** [`688f28b`](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194)
 - **License:** MIT
 - **Skills:** `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `to-questionnaire`, `wayfinder`, `prototype`, `triage`, `research`, `setup-matt-pocock-skills`, `implement`, `implement-spec`, `tdd`, `diagnosing-bugs`, `code-review`, `codebase-design`, `improve-codebase-architecture`, `resolving-merge-conflicts` (no longer upstream; copy from an earlier release), `setup-pre-commit` (no longer upstream; copy from an earlier release), `wizard`, `writing-for-agents`, `writing-fragments`, `writing-shape`, `teach`, `wait-what`, `handoff`, `claude-handoff`, `retro`
 - **Changes to `wayfinder`:** Calls `planning:prototype`, vendored alongside it, so another plugin's `prototype` skill can't answer instead.
@@ -43,7 +43,7 @@ This file is generated from `manifest.json` by `scripts/vendor.mjs`; do not edit
 ## Eoghan Henn / rebelytics.com
 
 - **Upstream:** https://github.com/rebelytics/one-skill-to-rule-them-all
-- **Commit:** [`bd8c798`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/bd8c7987728da405f5129de8c07b943f68155fc8)
+- **Commit:** [`dc737c8`](https://github.com/rebelytics/one-skill-to-rule-them-all/tree/dc737c8bc563b3752044f3192075a2a4a0c58457)
 - **License:** CC-BY-4.0
 - **Skills:** `task-observer`
 - **Changes to `task-observer`:** Copied the skill folder only; the repository's README, user guide, evals and its experimental task-observer-flush plugin were left out. Skill content is unchanged.

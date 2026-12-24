@@ -78,7 +78,15 @@ Opened from the home screen, the app has no Safari bar, no back button and no br
 
 ## 8. Optional: push notifications
 
-Only if asked. Web push needs a server, VAPID keys (the private key stays on the server, never in the client bundle) and a permission request triggered by a user's click, never on page load. On iPhone it works only after the app is added to the home screen (iOS 16.4+).
+Only if asked. On iPhone it works only after the app is added to the home screen (iOS 16.4+).
+
+- **Keys:** generate one VAPID pair per app. The public key goes to the browser, the private key stays on the server. New keys invalidate every existing subscription.
+- **Permission:** ask after a user's click, never on page load. Once refused, the page can't ask again: show where to turn it back on (iPhone: Settings > Notifications > the app; elsewhere: the browser's site settings).
+- **Subscriptions:** one per device, not per user. Store it with the signed-in user and a unique constraint on `endpoint`, and send it again when the app opens, since browsers replace it. Remove it on logout.
+- **Sending:** use a maintained library such as `web-push`. On a 404 or 410 answer, delete that subscription.
+- **Receiving:** every push must show a notification inside `event.waitUntil`, or Safari withdraws the permission. Handle `notificationclick` to open or focus the right page.
+- **Arrives twice?** Look for duplicate subscriptions of one device, a job that runs on two servers, or the page and the service worker both showing it. Give each event a `tag`, so a repeat replaces the first, and check that on a real iPhone.
+- Keep private details out of the text: it shows on the lock screen.
 
 ## 9. Check it works
 

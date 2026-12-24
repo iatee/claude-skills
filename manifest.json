@@ -3,7 +3,7 @@
   "sources": {
     "mattpocock": {
       "repo": "mattpocock/skills",
-      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "author": "Matt Pocock",
       "license": "MIT",
       "licenseFile": "LICENSE"
@@ -32,7 +32,7 @@
     },
     "rebelytics": {
       "repo": "rebelytics/one-skill-to-rule-them-all",
-      "commit": "bd8c7987728da405f5129de8c07b943f68155fc8",
+      "commit": "dc737c8bc563b3752044f3192075a2a4a0c58457",
       "author": "Eoghan Henn / rebelytics.com",
       "license": "CC-BY-4.0",
       "licenseFile": "LICENSE"

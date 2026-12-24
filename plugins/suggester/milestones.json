@@ -58,14 +58,14 @@
   },
   "merge": {
     "when": [
-      "ready to merge", "merge it", "merge this", "open a pr", "create a pr", "open a pull request", "create a pull request", "ready for review", "push the changes", "push to main",
+      "ready to merge", "merge it", "merge this", "merge pr", "merge the pr", "merge into main", "commit and push", "commit & push", "commit, push", "commit then push", "push it", "open a pr", "create a pr", "open a pull request", "create a pull request", "ready for review", "push the changes", "push to main",
       "abrir un pr", "abre un pr", "crear un pr", "listo para merge", "haz el merge",
-      "pr erstellen", "pr öffnen", "pull request erstellen", "bereit zum mergen",
+      "commit und push", "committe und pushe", "commite und pushe", "committen und pushen", "commiten und pushen", "commit und pushe", "commit und pushen", "pushe", "pushen", "merge den pr", "mergen", "pr erstellen", "pr öffnen", "pull request erstellen", "bereit zum mergen",
       "ouvrir une pr", "ouvre une pr", "créer une pr", "prêt à merger",
       "abrir um pr", "criar um pr", "pronto para merge"
     ],
-    "message": "the user is about to merge or open a pull request. A review first catches what's easy to miss",
-    "before": "merge",
+    "message": "the user is about to push, merge or open a pull request. A review first catches what's easy to miss",
+    "before": "push or merge",
     "skills": [["coding:code-review", "code-review"], "security-review", ["security:vibe-security", "vibe-security"], "simplify"]
   },
   "end-session": {

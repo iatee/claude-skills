@@ -191,7 +191,9 @@ installButton.addEventListener('click', async () => {
 });
 
 // iPhone and iPad Safari have no install event; Chrome and Firefox on iOS say "CriOS"/"FxiOS".
-const iosSafari = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+// iPads introduce themselves as a Mac, but only they have a touch screen.
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const iosSafari = ios && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 // localStorage throws in some private modes; then just show the hint.
 let hintShown = false;
 try { hintShown = !!localStorage.getItem('ios-hint-shown'); } catch {}

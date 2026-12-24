@@ -235,14 +235,24 @@ function loadSkillFiles(cwd) {
 // and a match on the skill's name or one of its trigger phrases counts most.
 // Shared description words alone only match when they cover a third of the description: with hundreds of skills
 // installed, some long description always shares a few words with any prompt.
+// A trigger with a * or | is a pattern: "(a|b)" is either word, "word*" any ending, and a * between spaces up to five
+// words, for verbs that German splits: "funktioniert * nicht".
+const pattern = (p) => {
+  const source = p.toLowerCase().replace(/[.+?^${}[\]\\]/g, "\\$&").replace(/ \* |\*/g, (m) => (m === "*" ? "\\S*" : " (?:\\S+ ){0,5}"));
+  try {
+    return new RegExp(` (?:${source}) `, "u");
+  } catch {
+    return /(?!)/; // a typo in someone's own triggers must not break every prompt
+  }
+};
+
 export function score(prompt, skills, triggers = {}, preferred = () => false) {
   const words = new Set(tokenize(prompt));
-  const lower = ` ${prompt.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}.'-]+|[.'-]+(?=\s|$)/gu, " ").replace(/\s+/g, " ")} `;
+  const lower = ` ${prompt.toLowerCase().replace(/’/g, "'").replace(/\b(?:nciht|nihct|ncht|nich)\b/g, "nicht").replace(/[^\p{L}\p{N}.'-]+|[.'-]+(?=\s|$)/gu, " ").replace(/\s+/g, " ")} `;
   // A phrase also matches with a common ending, so the trigger "crash" matches "crashes" and "crashed".
-  // A * stands for up to five words, for verbs that German splits: "funktioniert * nicht".
   const hasPhrase = (p) =>
-    p.includes("*")
-      ? new RegExp(` ${p.toLowerCase().replace(/ \* /g, " (?:\\S+ ){0,5}")} `).test(lower)
+    /[*|]/.test(p)
+      ? pattern(p).test(lower)
       : ["", "s", "es", "d", "ed", "ing"].some((end) => lower.includes(` ${p.toLowerCase()}${end} `));
   const df = new Map();
   for (const s of skills) for (const t of new Set(s.descTokens)) df.set(t, (df.get(t) ?? 0) + 1);
@@ -277,13 +287,16 @@ export function score(prompt, skills, triggers = {}, preferred = () => false) {
           if (!inName) hits++;
         }
       }
-      for (const p of [...s.phrases, ...(triggers[s.name] ?? [])]) {
-        if (hasPhrase(p)) {
-          total += 6;
-          phraseHit = true;
+      // Our triggers and the user's own are enough alone (the bar is 7); a phrase quoted in a description needs a little more.
+      for (const [phrases, points] of [[s.phrases, 6], [triggers[s.name] ?? [], 7]]) {
+        for (const p of phrases) {
+          if (hasPhrase(p)) {
+            total += points;
+            phraseHit = true;
+          }
         }
       }
-      return { skill: s, score: total * (preferred(s) ? PREFER_BOOST : 1), confident: phraseHit || (nameHit && hits >= (wholeName ? 1 : 2)) || (shared >= 3 && shared >= desc.size / 3) };
+      return { skill: s, score: total * (preferred(s) ? PREFER_BOOST : 1), phraseHit, confident: phraseHit || (nameHit && hits >= (wholeName ? 1 : 2)) || (shared >= 3 && shared >= desc.size / 3) };
     })
     .filter((r) => r.confident)
     .sort((a, b) => b.score - a.score);

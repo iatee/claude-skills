@@ -387,10 +387,24 @@ const cases = {
     skill("plugins/pack/skills/setup-pre-commit", "Set up commit hooks that run checks before each commit and push.");
     skill("plugins/pack/skills/build", "Build the project and fix build errors.");
     skill("plugins/pack/skills/firebase-rules", "Audit the security rules files of a Firebase project, including Firestore and Storage access, ownership, validation, privilege escalation and public reads.");
-    for (const prompt of ["commit and push both repos", "ok do it but plan the week view first", "could we build a small window for this project", "audit all the rules files in this project", "explain what this error in the dashboard was", "put the review at the top of the page"]) {
+    for (const prompt of ["ok do it but plan the week view first", "could we build a small window for this project", "audit all the rules files in this project", "explain what this error in the dashboard was", "put the review at the top of the page"]) {
       assert.equal(run(prompt), "", prompt);
     }
     for (const name of ["setup-pre-commit", "build", "firebase-rules"]) fs.rmSync(path.join(config, `plugins/pack/skills/${name}`), { recursive: true });
+  },
+  "everyday wording finds the skill"() {
+    for (const [prompt, id] of [["the settings page looks kind of outdated", "web:impeccable"], ["die bilder werden seit gestern nicht mehr angezeigt", "ours:diagnosing-bugs"], ["der button geht nciht auf meinem handy", "ours:diagnosing-bugs"], ["i have an idea for a small budgeting tool", "ours:grill-me"]]) {
+      assert.deepEqual(suggested(run(prompt)), [id], prompt);
+    }
+  },
+  "a milestone doesn't hide a fitting skill"() {
+    const context = run("the login button crashes the app, fix it, then commit and push");
+    assert.ok(suggested(context).includes("code-review") && suggested(context).includes("ours:diagnosing-bugs"));
+  },
+  "a broken trigger pattern of the user's own is ignored"() {
+    write("skill-suggester/settings.json", JSON.stringify({ triggers: { "code-review": ["(broken|pattern"] } }));
+    assert.ok(suggested(run("the app crashes on startup every time")).includes("ours:diagnosing-bugs"));
+    fs.rmSync(path.join(config, "skill-suggester/settings.json"));
   },
   "one skill at most, and none when the user already picked one"() {
     assert.equal(suggested(run("polish the ui, it looks bad, and fix the bug that crashes it")).length, 1);

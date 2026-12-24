@@ -19,7 +19,7 @@ If the user gave none of these, explain the four options in one sentence.
 The setting is stored in `~/.claude/skill-suggester/settings.json` (`"enabled": true|false`). That file also takes:
 
 - `"heavy"`: skill names that should only ever be suggested, never auto-used.
-- `"triggers"`: extra words per skill name, e.g. `{"tdd": ["kata"]}`.
+- `"triggers"`: extra words per skill name, e.g. `{"tdd": ["kata"]}`; `(a|b)` is either word, `word*` any ending, and a ` * ` between words up to five others.
 - `"milestones"`: moments with skills to suggest then, e.g. before publishing a site; the format is in the plugin README.
 
 Edit it only if the user asks to change those.
