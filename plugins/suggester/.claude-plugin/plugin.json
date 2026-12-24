@@ -1,6 +1,6 @@
 {
   "name": "suggester",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "description": "Suggests the right installed skill when it clearly fits what you ask or what Claude is working on, and once a month checks what your setup loads against what you use. Needs Node.js.",
   "author": { "name": "Iatee", "url": "https://github.com/iatee" },
   "homepage": "https://skills.garciabaertsch.com",

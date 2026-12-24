@@ -26,7 +26,7 @@ const lines = Object.entries(milestones).flatMap(([key, m]) => {
   if (key.startsWith("$")) return [];
   // An entry is an id, a plain name, or a list of alternatives where the first installed one wins.
   const pick = (entry) => [entry].flat().map((name) => findSkill(skills, name)).find(Boolean);
-  const picked = [...new Set(m.skills.map(pick))].filter(Boolean).slice(0, 4);
+  const picked = [...new Set(m.skills.map(pick))].filter(Boolean).slice(0, 5);
   // Only the moment itself: the reasons after it are shown when suggest.mjs matches it.
   const moment = m.message.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   return picked.length ? [`- ${moment} ("Before you ${m.before ?? "continue"}"): ${picked.map((s) => `${CMD}${s.id}`).join(", ")}`] : [];

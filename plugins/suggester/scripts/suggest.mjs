@@ -120,7 +120,7 @@ for (const [key, m] of Object.entries(milestones)) {
   // An entry is an id, a plain name, or a list of alternatives where the first installed one wins.
   const pick = (entry) => [entry].flat().map((name) => findSkill(skills(), name)).find(Boolean);
   // Skills an earlier moment already named stay out, so a later moment adds only what's new.
-  const picked = [...new Set(m.skills.map(pick))].filter((s) => s && !used(s) && !shown.has(s.id)).slice(0, 4);
+  const picked = [...new Set(m.skills.map(pick))].filter((s) => s && !used(s) && !shown.has(s.id)).slice(0, 5);
   if (picked.length === 0) continue;
   for (const k of [key, ...(m.covers ?? [])]) shown.add(`milestone:${k}`);
   for (const s of picked) shown.add(s.id);

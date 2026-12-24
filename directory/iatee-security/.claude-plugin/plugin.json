@@ -1,7 +1,7 @@
 {
   "name": "iatee-security",
-  "version": "1.11.0",
-  "description": "Find and prevent the security holes AI-written apps tend to have: leaked keys, open databases, missing auth checks, client-side prices, and a deep audit that checks every security domain and the exploit chains linking small bugs into a way in. Also Supabase's Postgres rules, Google's Firebase rules auditor and Stripe's best practices. Skills by Chris Raroque, BehiSecc, Iatee, Supabase, Google and Stripe.",
+  "version": "1.12.0",
+  "description": "Find and prevent the security holes AI-written apps tend to have: leaked keys, open databases, missing auth checks, client-side prices, and a deep audit that checks every security domain and the exploit chains linking small bugs into a way in. Checks privacy too: where personal data goes, cookies, deletion and a truthful privacy notice (Swiss FADP and GDPR). Also Supabase's Postgres rules, Google's Firebase rules auditor and Stripe's best practices. Skills by Chris Raroque, BehiSecc, Iatee, Supabase, Google and Stripe.",
   "author": {
     "name": "Iatee",
     "url": "https://github.com/iatee"

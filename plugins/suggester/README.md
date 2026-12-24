@@ -46,8 +46,8 @@ The same works for other moments:
 
 | You say | Claude points to |
 |---|---|
-| "deploy", "publish", "go live", "the site is done" (after working on web files) | `impeccable`, `vibe-security`, an SEO audit, an accessibility review, AI-search visibility |
-| "go to production", "ready to launch", "submit to the app store" (any app) | `vibe-security`, `/security-review`, a deploy checklist |
+| "deploy", "publish", "go live", "the site is done" (after working on web files) | `impeccable`, `vibe-security`, `privacy`, an SEO audit, an accessibility review, AI-search visibility |
+| "go to production", "ready to launch", "submit to the app store" (any app) | `vibe-security`, `/security-review`, `privacy`, a deploy checklist |
 | "make the repo public", "open source it" | `vibe-security`, `/security-review`, for keys and secrets in the code and its history |
 | "live mode", "accept payments", "start charging" | `vibe-security`, `/security-review` |
 | "open a PR", "ready to merge", "push the changes" | a code review, `/security-review`, `vibe-security`, `/simplify` |
@@ -68,6 +68,7 @@ You don't have to mention a topic. The suggester also watches what Claude does: 
 | Eight edits to pages, components or styles | `impeccable` |
 | Two edits that write animations | `review-animations` |
 | Stripe code | `stripe-best-practices` |
+| Analytics or error-tracking code | `privacy` |
 | Database migrations | `supabase-postgres-best-practices` |
 | Firebase security rules | `firebase-security-rules-auditor` |
 | Two edits to sign-in, upload or webhook code | `vibesec` (or `vibe-security`) |

@@ -333,6 +333,7 @@ const cases = {
       failing: [fail("npm test")],
       "firebase-rules": ["/p/firestore.rules", "/p/storage.rules", "/p/database.rules.json"].map((f) => edit(f)),
       stripe: ['"@stripe/stripe-js"', "'stripe'", "import stripe", "api.stripe.com", "constructEvent"].map((text) => edit("/p/pay.py", text)),
+      tracking: ["googletagmanager.com/gtag/js", "gtag('config')", "fbq('init')", "'posthog-js'", '"mixpanel-browser"', '"@amplitude/analytics-browser"', "'@sentry/browser'"].map((text) => edit("/p/a.js", text)),
       postgres: ["/p/supabase/migrations/1.ts", "/p/supabase/schemas/a.txt", "/p/db/migrations/1.sql", "C:\\p\\supabase\\migrations\\1.sql"].map((f) => edit(f)),
       "sign-in-and-uploads": ["auth", "Login", "signIn", "sign-up", "Uploads", "webhook"].map((name) => edit(`/p/${name}.go`)),
       offline: ["/p/site.webmanifest", "/p/sw.js", "/p/sw.ts", "/p/serviceWorker.js", "/p/service-worker.ts"].map((f) => edit(f)),

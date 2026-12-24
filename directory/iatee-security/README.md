@@ -1,11 +1,12 @@
 # iatee-security
 
-Find and prevent the security holes AI-written apps tend to have: leaked keys, open databases, missing auth checks, client-side prices, and a deep audit that checks every security domain and the exploit chains linking small bugs into a way in. Also Supabase's Postgres rules, Google's Firebase rules auditor and Stripe's best practices. Skills by Chris Raroque, BehiSecc, Iatee, Supabase, Google and Stripe.
+Find and prevent the security holes AI-written apps tend to have: leaked keys, open databases, missing auth checks, client-side prices, and a deep audit that checks every security domain and the exploit chains linking small bugs into a way in. Checks privacy too: where personal data goes, cookies, deletion and a truthful privacy notice (Swiss FADP and GDPR). Also Supabase's Postgres rules, Google's Firebase rules auditor and Stripe's best practices. Skills by Chris Raroque, BehiSecc, Iatee, Supabase, Google and Stripe.
 
 | Skill | What it does | When to use it |
 |---|---|---|
 | `chain-audit` | A deep security audit of a whole repo: threat model, every security domain from login to backups and AI agents, exploit chains, local proofs, fixes, a CI baseline and an OWASP ASVS score. Builds on vibe-security and vibesec. | You want a repo at a high, verified security level, not just free of the usual holes. Three depths, from a quick pass to a deep audit. |
 | `firebase-security-rules-auditor` | Google's auditor for Firestore and Cloud Storage rules: privilege escalation, role bypasses, missing ownership checks, scored 1 to 5. | Your app uses Firebase and you want to know if its rules actually protect the data. |
+| `privacy` | Maps where an app's personal data really goes, then fixes it: trackers, cookie banners, logs, AI providers, retention, export and deletion. Writes the privacy notice from the code, with Swiss (nDSG) and EU (GDPR) rules side by side. | Your app or site collects anything about people, uses analytics, or needs a privacy notice that is true. |
 | `stripe-best-practices` | Stripe's own guidance on Checkout versus PaymentIntents, subscriptions, Connect, test sandboxes and security. | You're adding or changing a Stripe integration. |
 | `supabase-postgres-best-practices` | Supabase's Postgres rules for schemas, migrations, RLS policies, indexes and slow queries, for Postgres running anywhere. | You're changing a Postgres or Supabase database and want it right, fast and locked down. |
 | `vibe-security` | Audits an app for the holes AI assistants leave: exposed keys, open Supabase or Firebase tables, unchecked auth, client-set prices, missing rate limits. | You built an app with AI and want to know if someone could break in before you ship it. |

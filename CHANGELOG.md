@@ -2,6 +2,12 @@
 
 Each plugin is versioned on its own. Update everything with `/plugin` → Marketplaces → iatee-skills → Update marketplace, or turn on auto-update in the same place.
 
+## 2026-12-24
+
+- **security 1.12.0:** new `privacy` skill. It maps where an app's personal data really goes, checks trackers, cookie banners, logs, AI providers, retention, export and deletion, and writes a privacy notice from what the code does. Swiss (nDSG) and EU (GDPR) rules are side by side, because they differ on cookies. General information, not legal advice. Claude can use it on its own.
+- **suggester 1.21.0:** names `privacy` before you publish a website or launch an app, and when analytics or error-tracking code is written.
+- **frontend 1.10.1:** a shorter `pwa` description, to make room in every session.
+
 ## 2026-12-22
 
 - **suggester 1.20.0:** faster. After most file edits it now decides in about 20 ms instead of 180 ms that there is nothing to suggest, because it no longer starts Node.js for edits that can't match. The icon is 60% smaller.

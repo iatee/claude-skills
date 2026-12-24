@@ -21,9 +21,9 @@
       "implantar", "colocar no ar", "o site está pronto"
     ],
     "context": "\\.(html|css|scss|astro|jsx|tsx|vue|svelte)\\b",
-    "message": "the user is about to publish a website. Before it goes live, they should check the design language, security, SEO and accessibility",
+    "message": "the user is about to publish a website. Before it goes live, they should check the design language, security, privacy, SEO and accessibility",
     "before": "publish",
-    "skills": ["impeccable", ["security:vibe-security", "vibe-security"], ["searchfit-seo:seo-audit", "seo-audit"], ["accessibility", "accessibility-review"], ["searchfit-seo:ai-visibility", "seo-ai-visibility", "ai-visibility"]],
+    "skills": ["impeccable", ["security:vibe-security", "vibe-security"], ["security:privacy", "privacy"], ["searchfit-seo:seo-audit", "seo-audit"], ["accessibility", "accessibility-review"], ["searchfit-seo:ai-visibility", "seo-ai-visibility", "ai-visibility"]],
     "covers": ["launch-app"]
   },
   "launch-app": {
@@ -34,9 +34,9 @@
       "mettre en production", "mettre en ligne", "mise en ligne", "lancer l'app", "publier l'app",
       "colocar em produção", "colocar no ar", "lançar o app", "publicar o app"
     ],
-    "message": "the user is about to put an app in front of real users. A security check first finds exposed keys, open database rules and unchecked payments",
+    "message": "the user is about to put an app in front of real users. A security check first finds exposed keys, open database rules and unchecked payments, and a privacy check finds personal data going where nobody listed it",
     "before": "launch",
-    "skills": [["security:vibe-security", "vibe-security"], "security-review", "deploy-checklist"]
+    "skills": [["security:vibe-security", "vibe-security"], "security-review", ["security:privacy", "privacy"], "deploy-checklist"]
   },
   "go-public": {
     "when": [

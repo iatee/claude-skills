@@ -17,6 +17,12 @@
     "why": "Stripe payment code is being written",
     "skills": ["stripe-best-practices"]
   },
+  "tracking": {
+    "path": "\\.(html|js|mjs|ts|jsx|tsx|vue|svelte|astro)$",
+    "content": "googletagmanager\\.com|gtag\\(|fbq\\(|['\"](posthog-js|mixpanel-browser|@amplitude/[\\w-]+|@sentry/[\\w-]+)['\"]",
+    "why": "analytics or tracking code is being written",
+    "skills": ["privacy"]
+  },
   "postgres": {
     "path": "supabase/(migrations|schemas)/|migrations/.*\\.sql$",
     "why": "database migrations are being written",
