@@ -4,12 +4,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex, score, usedIn } from "./index.mjs";
+import { CMD, CODEX, SKILLS_FILE, STATE_DIR, findSkill, loadIndex, ownWords, score, usedIn } from "./index.mjs";
 import { planRun, planStep } from "./plan.mjs";
 
 const THRESHOLD = 7;
-const MAX_CANDIDATES = 2; // Claude mentions at most one, and the note costs context on every matching prompt
-const PREFER_BOOST = 1.5;
 const DEFAULT_HEAVY = ["grill", "wayfinder", "implement", "tdd", "to-tickets", "to-spec", "triage", "improve-codebase-architecture"];
 
 const settingsFile = path.join(STATE_DIR, "settings.json");
@@ -26,7 +24,8 @@ const writeJson = (file, value) => {
 };
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-const prompt = (input.prompt ?? "").trim();
+const prompt = ownWords(input.prompt ?? "");
+if (!prompt) process.exit(0);
 const settings = readJson(settingsFile, {});
 
 // `/suggester on|off` is handled here, so it works instantly and costs nothing.
@@ -42,8 +41,9 @@ try {
   transcript = fs.readFileSync(input.transcript_path, "utf8");
 } catch {}
 
-const say = (context) => {
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context } }));
+// `message` is shown to the user as it is, so a suggestion doesn't depend on Claude passing it on.
+const say = (context, message) => {
+  process.stdout.write(JSON.stringify({ systemMessage: message, hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context } }));
   process.exit(0);
 };
 // Names only, grouped by plugin: reading the whole file (a line per skill) would cost Claude ~10x the tokens.
@@ -129,12 +129,15 @@ for (const [key, m] of Object.entries(milestones)) {
     [
       `Skill suggester: ${m.message}. These installed skills cover it:`,
       ...picked.map((s) => `- ${CMD}${s.id}: ${s.description.slice(0, 160)}`),
-      `Before doing what was asked, add one short line to your reply, such as "💡 Before you ${m.before ?? "continue"}: ${CMD}<skill> for <what>, ${CMD}<skill> for <what>." Never run them unasked. They are installed: the user starts them by typing the command, and skills only the user can start are hidden from your skill list, so a skill missing from that list is no reason to skip it.`,
+      `Before doing what was asked, add one short line to your reply, such as "💡 Before you ${m.before ?? "continue"}: **${CMD}<skill>** for <what>, **${CMD}<skill>** for <what>." Never run them unasked. They are installed: the user starts them by typing the command, and skills only the user can start are hidden from your skill list, so a skill missing from that list is no reason to skip it.`,
     ].join("\n"),
+    `💡 Before you ${m.before ?? "continue"}: ${picked.map((s) => CMD + s.id).join("  ")}`,
   );
 }
 
+// Too short to judge, or the user already picked a skill ("fix these, then /impeccable polish").
 if (/^[/$]/.test(prompt) || prompt.split(/\s+/).length < 4) process.exit(0);
+if ([...prompt.matchAll(/(?<=\s)[/$]([a-z][\w:-]*)/gi)].some(([, name]) => findSkill(skills(), name))) process.exit(0);
 
 const heavy = settings.heavy ?? DEFAULT_HEAVY;
 const isHeavy = (s) => s.userOnly || heavy.some((h) => s.name === h || s.name.startsWith(`${h}-`));
@@ -145,27 +148,23 @@ for (const [name, words] of Object.entries(settings.triggers ?? {})) triggers[na
 // Skills from preferred marketplaces and the user's own folders count extra, so big plugin packs don't
 // crowd them out on common words. Others still come up when they clearly fit better.
 const prefer = new Set(settings.prefer ?? ["iatee-skills"]);
-const weight = (s) => (s.marketplace === null || prefer.has(s.marketplace) ? PREFER_BOOST : 1);
+const preferred = (s) => s.marketplace === null || prefer.has(s.marketplace);
 
-// The same skill can be installed twice (a plugin and a claude.ai copy): keep the best-scoring one.
-const names = new Set();
-const candidates = score(prompt, skills(), triggers, weight)
-  .filter((r) => r.score >= THRESHOLD && !shown.has(r.skill.id) && !used(r.skill) && !names.has(r.skill.name) && names.add(r.skill.name))
-  .slice(0, MAX_CANDIDATES);
-if (candidates.length === 0) process.exit(0);
+// Only the best match, or none: when that one was already suggested or used, a weaker one would just be noise.
+const best = score(prompt, skills(), triggers, preferred)[0];
+if (!best || best.score < THRESHOLD || shown.has(best.skill.id) || used(best.skill)) process.exit(0);
+const { skill } = best;
+writeJson(sessionFile, [...shown, skill.id]);
 
-for (const { skill } of candidates) shown.add(skill.id);
-writeJson(sessionFile, [...shown]);
-
-const lines = candidates.map(({ skill }) => {
-  const how = isHeavy(skill) ? "suggest to the user" : "you may use it yourself";
-  const text = skill.description.length > 160 ? `${skill.description.slice(0, 160).replace(/\s+\S*$/, "")}…` : skill.description;
-  return `- ${CMD}${skill.id} (${how}): ${text}`;
-});
+const cut = (text, n) => (text.length > n ? `${text.slice(0, n).replace(/\s+\S*$/, "")}…` : text);
+const heavySkill = isHeavy(skill);
 say(
   [
-    "Skill suggester: these installed skills might fit this request. Act only on a clear, strong fit, and mention at most one; otherwise ignore this note.",
-    ...lines,
-    `"suggest to the user": add one line such as "💡 ${CMD}<name> could help here: <why>", never run it unasked. "you may use it yourself": use it if it helps, and say so in one line such as "💡 Using ${CMD}<name> for <why>."`,
+    "Skill suggester: this installed skill might fit the request. If it plainly doesn't, ignore this note.",
+    `- ${CMD}${skill.id} (${heavySkill ? "suggest to the user" : "you may use it yourself"}): ${cut(skill.description, 160)}`,
+    heavySkill
+      ? `Never run it unasked. If it fits, end your reply with one line on its own: "💡 **${CMD}${skill.id}** could help here: <why>."`
+      : `If it fits, use it, and say so in one line on its own: "💡 Using **${CMD}${skill.id}** for <why>."`,
   ].join("\n"),
+  `💡 ${CMD}${skill.id} could help here: ${cut(skill.description.split(/(?<=\.)\s/)[0], 90)}`,
 );

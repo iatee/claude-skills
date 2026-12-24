@@ -59,12 +59,12 @@ for (const [key, s] of due) {
   const skill = s.skills.map((name) => findSkill(skills, name)).find(Boolean);
   if (!skill || used(skill) || shown.has(skill.id)) continue;
   writeJson(`${session}.json`, [...shown, `activity:${key}`, skill.id]);
-  const offer = `End your final reply with one line: "💡 ${CMD}${skill.id} could help here: <why>."`;
+  const offer = `End your final reply with one line on its own: "💡 **${CMD}${skill.id}** could help here: <why>."`;
   const how =
     skill.userOnly || settings.heavy?.includes(skill.name)
       ? `Only the user starts it, so never run it unasked. ${offer}`
-      : `Use it before you finish, and say so in one line such as "💡 Using ${CMD}${skill.id} for <why>." If the job is too small for that, offer it instead. ${offer}`;
+      : `Use it before you finish, and say so in one line such as "💡 Using **${CMD}${skill.id}** for <why>." If the job is too small for that, offer it instead. ${offer}`;
   const context = `Skill suggester: ${s.why}, and an installed skill covers that: ${CMD}${skill.id}: ${skill.description.slice(0, 160)}\n${how} Finish the work in hand first. Leave this out only if the skill plainly doesn't apply.`;
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext: context } }));
+  process.stdout.write(JSON.stringify({ systemMessage: `💡 ${CMD}${skill.id} could help here: ${s.why}`, hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext: context } }));
   break;
 }

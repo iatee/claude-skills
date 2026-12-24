@@ -13,6 +13,8 @@ export const SKILLS_FILE = path.join(STATE_DIR, "installed-skills.md");
 export const CODEX = process.argv.includes("--codex");
 export const CMD = CODEX ? "$" : "/";
 
+const PREFER_BOOST = 1.5;
+
 const STOPWORDS = new Set(
   ("the and for with that this from into your you are can when what want wants use uses used user users " +
     "skill skills any all its it's not but has have how who why which will would should could also than then " +
@@ -26,7 +28,21 @@ const STOPWORDS = new Set(
 const stem = (w) => (w.length > 4 ? w.replace(/(ions?|ings?|ed|es|ly|e|s)$/, "") : w.replace(/[es]$/, "")) || w;
 // "pull request" is one thing: as two words, "request" matched skills like change-request.
 export const tokenize = (text) =>
-  (text.toLowerCase().replace(/pull requests?/g, " ").match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map(stem);
+  (text.toLowerCase().replace(/pull requests?/g, " ").match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map(stem);
+
+// The user's own words in a prompt. The hook also runs on reports from background tasks, command output and summaries
+// of earlier conversations, and prompts carry pasted logs and files: matching those suggested skills at random.
+export function ownWords(prompt) {
+  if (/^\s*(?:This session is being continued from|Caveat: The messages below)/.test(prompt)) return "";
+  const text = prompt
+    .replace(/<([a-z][\w-]*)\b[^>]*>[^]*?<\/\1\b[^>]*>/g, " ") // <pasted_content>, <task-notification>, <system-reminder>, ...
+    .replace(/```[^]*?(?:```|$)/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .trim();
+  // A very long message is mostly a document; what the user wants usually stands at its start.
+  const words = text.split(/\s+/);
+  return words.length > 150 ? words.slice(0, 60).join(" ") : text;
+}
 
 export function readFrontmatter(file) {
   let text;
@@ -182,7 +198,7 @@ export const loadIndex = (cwd, transcript = "") => {
 // The cache key is every root's mtime, so adding, removing or updating a skill rebuilds the index.
 function loadSkillFiles(cwd) {
   const roots = skillRoots(cwd).filter((r) => fs.existsSync(r.dir));
-  const key = ["v4", ...roots.map((r) => `${r.dir}:${fs.statSync(r.dir).mtimeMs}`)].join("|");
+  const key = ["v5", ...roots.map((r) => `${r.dir}:${fs.statSync(r.dir).mtimeMs}`)].join("|");
   const cacheFile = path.join(STATE_DIR, CODEX ? "index-codex.json" : "index.json");
   try {
     const cached = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
@@ -216,12 +232,18 @@ function loadSkillFiles(cwd) {
 }
 
 // BM25-style scoring: rare words count more, long descriptions don't win by sheer length,
-// and a match on the skill's name or one of its quoted trigger phrases counts most.
-export function score(prompt, skills, triggers = {}, weight = () => 1) {
+// and a match on the skill's name or one of its trigger phrases counts most.
+// Shared description words alone only match when they cover a third of the description: with hundreds of skills
+// installed, some long description always shares a few words with any prompt.
+export function score(prompt, skills, triggers = {}, preferred = () => false) {
   const words = new Set(tokenize(prompt));
-  const lower = ` ${prompt.toLowerCase().replace(/[^a-z0-9.'-]+/g, " ")} `;
+  const lower = ` ${prompt.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}.'-]+|[.'-]+(?=\s|$)/gu, " ").replace(/\s+/g, " ")} `;
   // A phrase also matches with a common ending, so the trigger "crash" matches "crashes" and "crashed".
-  const hasPhrase = (p) => ["", "s", "es", "d", "ed", "ing"].some((end) => lower.includes(` ${p.toLowerCase()}${end} `));
+  // A * stands for up to five words, for verbs that German splits: "funktioniert * nicht".
+  const hasPhrase = (p) =>
+    p.includes("*")
+      ? new RegExp(` ${p.toLowerCase().replace(/ \* /g, " (?:\\S+ ){0,5}")} `).test(lower)
+      : ["", "s", "es", "d", "ed", "ing"].some((end) => lower.includes(` ${p.toLowerCase()}${end} `));
   const df = new Map();
   for (const s of skills) for (const t of new Set(s.descTokens)) df.set(t, (df.get(t) ?? 0) + 1);
   const avgLen = skills.reduce((n, s) => n + s.descTokens.length, 0) / Math.max(skills.length, 1);
@@ -232,21 +254,27 @@ export function score(prompt, skills, triggers = {}, weight = () => 1) {
       const desc = new Set(s.descTokens);
       const norm = 0.75 + (0.25 * s.descTokens.length) / avgLen;
       let total = 0;
-      let hits = 0;
+      let shared = 0;
+      let hits = 0; // description words beyond the ones in the skill's name
       let nameHit = false;
       let phraseHit = false;
-      // A name hit counts in full for a distinctive word ("grill") or when the prompt names the whole skill.
-      // A common one ("code" in image-to-code, "build" in build-agent) counts like a description word.
-      const wholeName = s.nameTokens.every((t) => words.has(t));
+      // A name hit counts in full for a distinctive word ("grill") or when the prompt names a whole skill of several words.
+      // A common one ("code" in image-to-code, a skill called "build") counts like a description word, and so does
+      // the lesser half of a name ("rules" in firebase-rules).
+      const wholeName = /[-_]/.test(s.name) && hasPhrase(s.name.replace(/[-_]+/g, " "));
+      // With few skills installed no word can reach 3, so there the rarest possible one is enough.
+      const distinctive = Math.max(Math.min(3, Math.log(1 + skills.length)), ...s.nameTokens.map(idf));
       for (const w of words) {
-        if (s.nameTokens.includes(w)) {
-          const strong = wholeName || idf(w) >= 3;
+        const inName = s.nameTokens.includes(w);
+        if (inName) {
+          const strong = wholeName || idf(w) >= distinctive;
           total += (strong ? 3 : 1) * idf(w);
           nameHit ||= strong;
         }
         if (desc.has(w)) {
           total += idf(w) / norm;
-          hits++;
+          shared++;
+          if (!inName) hits++;
         }
       }
       for (const p of [...s.phrases, ...(triggers[s.name] ?? [])]) {
@@ -255,10 +283,8 @@ export function score(prompt, skills, triggers = {}, weight = () => 1) {
           phraseHit = true;
         }
       }
-      // A match needs more than one stray word: a trigger phrase, or the name plus the description.
-      return { skill: s, score: total * weight(s), confident: phraseHit || (nameHit && hits >= 2) || hits >= 3 };
+      return { skill: s, score: total * (preferred(s) ? PREFER_BOOST : 1), confident: phraseHit || (nameHit && hits >= (wholeName ? 1 : 2)) || (shared >= 3 && shared >= desc.size / 3) };
     })
     .filter((r) => r.confident)
-    .sort((a, b) => b.score - a.score)
-    .filter((r, _, all) => r.score >= 0.6 * all[0].score);
+    .sort((a, b) => b.score - a.score);
 }

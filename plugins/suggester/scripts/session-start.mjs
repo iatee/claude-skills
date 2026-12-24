@@ -97,13 +97,13 @@ if (newer(version, previousVersion) && !["compact", "resume"].includes(input.sou
 }
 if (lines.length) {
   context.push(
-    `Skill suggester: when a user message signals one of these moments, in any wording, language or spelling, add one short line before doing what was asked, such as "💡 Before you go: ${CMD}<skill> for <what>." Name only skills not yet used this session. Once per moment per session, and not if a Skill suggester note already raised it. Never run them unasked. They are installed: the user starts them by typing the command, and skills only the user can start are hidden from your skill list, so a skill missing from that list is no reason to skip it.`,
+    `Skill suggester: when a user message signals one of these moments, in any wording, language or spelling, add one short line before doing what was asked, such as "💡 Before you go: **${CMD}<skill>** for <what>." Name only skills not yet used this session. Once per moment per session, and not if a Skill suggester note already raised it. Never run them unasked. They are installed: the user starts them by typing the command, and skills only the user can start are hidden from your skill list, so a skill missing from that list is no reason to skip it.`,
     ...lines,
   );
 }
 if (userOnly.length) {
   context.push(
-    `Skill suggester: these installed skills only the user can start, so they are missing from your skill list. When a request, or the work it turns into, clearly fits one, in any wording or language, add one short line to your reply, such as "💡 ${CMD}<skill> could help here: <why>." At most one per reply, each at most once per session, not if a Skill suggester note already named a skill for that message, and never for small or routine requests.`,
+    `Skill suggester: these installed skills only the user can start, so they are missing from your skill list. When a request, or the work it turns into, clearly fits one, in any wording or language, end your reply with one line on its own, such as "💡 **${CMD}<skill>** could help here: <why>." At most one per reply, each at most once per session, not if a Skill suggester note already named a skill for that message, and never for small or routine requests.`,
     ...userOnly,
   );
 }

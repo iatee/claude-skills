@@ -1,10 +1,10 @@
 # suggester
 
-Claude Code has more skills than anyone remembers. The suggester reads each prompt you send and compares it with the skills you have installed. When one clearly fits, it tells Claude. If the skill is one that only you can start, Claude adds a single line to its reply:
+Claude Code has more skills than anyone remembers. The suggester reads each prompt you send and compares it with the skills you have installed. When one clearly fits, it shows you a line right under your message, before Claude answers:
 
-> 💡 `/planning:grill-me` could help here: it interviews you until the plan has no gaps.
+> 💡 /planning:grill-me could help here: A relentless interview to sharpen a plan or design.
 
-If Claude is allowed to use the skill on its own, it may simply use it, and says so in one line ("💡 Using `/vibe-security` to check the payment code"). The suggester never starts a skill that you have to run yourself. Skills only you can start are also listed for Claude once per session, so it recognizes when one fits in any wording or language, not just the words the suggester matches. It stays quiet when nothing fits, mentions each skill at most once per conversation, and works with every skill you have installed, from any plugin or marketplace.
+Claude gets the same note. If the skill is one that only you can start, Claude ends its reply with why it fits. If Claude is allowed to use it on its own, it may simply do so, and says so in one line ("💡 Using **/vibe-security** to check the payment code"). The suggester never starts a skill that you have to run yourself. Skills only you can start are also listed for Claude once per session, so it recognizes when one fits in any wording or language, not just the words the suggester matches. It stays quiet when nothing fits, names one skill at a time and each at most once per conversation, and works with every skill you have installed, from any plugin or marketplace.
 
 Part of [Claude Skills](https://skills.garciabaertsch.com), an unofficial, personal collection. Not affiliated with or endorsed by Anthropic.
 
@@ -80,7 +80,7 @@ Claude uses the skill before it finishes, or, when the job is small or only you 
 
 ## Examples
 
-- You write "I want to plan a newsletter about home gardening, help me think it through". With `grill-me` installed, Claude adds a 💡 line suggesting it.
+- You write "I want to plan a newsletter about home gardening, help me think it through". With `grill-me` installed, you see a 💡 line suggesting it.
 - You write "this test keeps failing every few runs and I have no idea why". With a debugging skill such as `diagnosing-bugs` installed, Claude is pointed to it and can use it.
 - You write "the landing page looks bland, can you make it look better". With a design skill such as `impeccable` installed, Claude is pointed to it and can use it.
 - You write "what's the capital of Peru". No skill fits, so nothing is added.
@@ -115,7 +115,7 @@ The plugin has four hooks, all shell scripts in `scripts/`:
 
 - **SessionStart** (`session-start.sh`) deletes session files older than 30 days, then checks whether `node` is available and, if not, shows the reminder above. Otherwise it runs `session-start.mjs`, which tells Claude the milestones and the installed skills for each, and lists the skills only you can start (up to 8: the ones you started most in the last toolkit check, then this collection's and your own) with one line each, since Claude Code hides those from Claude's skill list. The rest are still matched on every prompt. About 700 tokens once per session. The note that the suggester was installed or updated comes once per new version, not after a compaction or when resuming a session.
 - Once a month, `session-start.mjs` also starts `toolkit.mjs` in the background (see "Monthly toolkit check"). It reads your transcripts from the last 30 days in every project, `~/.claude/plugins/installed_plugins.json`, `~/.claude/settings.json`, and the plugin lists in `~/.claude/plugins/marketplaces/`, and writes `toolkit.md` and `toolkit.json` (in Codex: `~/.codex/sessions/`, `~/.agents/skills`, `~/.codex/config.toml`, and `toolkit-codex.md` and `toolkit-codex.json`). The next session's note is about 80 tokens, once a month.
-- **UserPromptSubmit** (`suggest.sh`) runs `scripts/suggest.mjs` with Node.js on each prompt. Prompts that start with `/` or have fewer than four words are skipped, except for milestones.
+- **UserPromptSubmit** (`suggest.sh`) runs `scripts/suggest.mjs` with Node.js on each prompt. Prompts that start with `/` or have fewer than four words are skipped, except for milestones. Only your own words count: pasted text, code blocks, links, reports from background tasks and summaries of earlier conversations are left out, and of a very long message only the start is read. A prompt that already names one of your skills gets no suggestion.
 - **PostToolUse** and **PostToolUseFailure** (`activity.sh`) run `scripts/activity.mjs` after Claude edits or writes a file and after a shell command fails. They add nothing until a signal is reached, then one note of about 120 tokens, at most three per session.
 
 `suggest.mjs`, `activity.mjs` and `index.mjs` only read and write local files. They make no network requests and send nothing anywhere. They read:
@@ -131,7 +131,7 @@ The plugin has four hooks, all shell scripts in `scripts/`:
 
 They write only inside `~/.claude/skill-suggester/` (or `$CLAUDE_CONFIG_DIR/skill-suggester/`): `settings.json` for your on/off setting and options, `index.json` as a cache of skill descriptions, `installed-skills.md` listing your installed skills, one small file per session listing the skills already suggested and one counting the signals above (both deleted after 30 days; failed commands are kept only as a hash), and one file per project in `plans/` holding that project's latest plan and which of its steps have run (named by a hash of the project folder's path).
 
-When you run a step of a remembered plan, the hook adds a one-line note telling Claude which step comes next. When you ask to run the plan, it adds the remaining steps and asks Claude to run them in order, committing after each. When a skill fits, it adds a short note to Claude's context naming up to three candidate skills, with their descriptions. Skills that only you can start are marked "suggest to the user"; other skills are ones Claude may use on its own if it helps.
+When you run a step of a remembered plan, the hook adds a one-line note telling Claude which step comes next. When you ask to run the plan, it adds the remaining steps and asks Claude to run them in order, committing after each. When a skill fits, it shows you the 💡 line and adds a short note to Claude's context naming that one skill, with its description. Skills that only you can start are marked "suggest to the user"; other skills are ones Claude may use on its own if it helps.
 
 ## Settings
 
@@ -141,7 +141,7 @@ When you run a step of a remembered plan, the hook adds a one-line note telling 
 - `"toolkit"`: `false` turns off the monthly toolkit check.
 - `"share"`: `false` stops Claude offering to share the counts from that check.
 - `"heavy"`: skill names that should only ever be suggested, never used by Claude on its own.
-- `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`.
+- `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`. A `*` stands for up to five words, which helps with split verbs: `"funktioniert * nicht"`.
 - `"prefer"`: marketplaces whose skills count extra when matching, so large plugin packs don't crowd them out. Defaults to `["iatee-skills"]`; your own skill folders always count extra. Skills from other marketplaces are still suggested when they clearly fit better. For example, `["iatee-skills", "my-team"]`.
 - `"milestones"`: your own moments, or changes to the built-in ones under the same name. For example, to have your own `brand-check` skill suggested before a newsletter goes out:
 

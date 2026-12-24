@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CODEX, CONFIG_DIR, STATE_DIR, entry, installedPlugins, loadIndex, readFrontmatter, score, subdirs } from "./index.mjs";
+import { CODEX, CONFIG_DIR, STATE_DIR, entry, installedPlugins, loadIndex, ownWords, readFrontmatter, score, subdirs } from "./index.mjs";
 
 export const REPORT = path.join(STATE_DIR, CODEX ? "toolkit-codex.md" : "toolkit.md");
 export const STATE = path.join(STATE_DIR, CODEX ? "toolkit-codex.json" : "toolkit.json");
@@ -177,8 +177,9 @@ function scanSessions(days, standalone) {
         for (const m of t.matchAll(CODEX ? /(?:^|\s)\$([\w.-]+)/g : COMMAND)) use(m[1]);
         // What the user typed, for spotting needs: not commands, hook notes, tool output or Codex's AGENTS.md text.
         if (e.type === "user" && !e.isMeta && !/^\s*(<|# AGENTS\.md)/.test(t)) here.prompted = true;
-        if (e.type === "user" && !e.isMeta && !/^\s*(<|# AGENTS\.md)/.test(t) && t.split(/\s+/).length >= 4) {
-          prompts.push({ file, text: t.slice(0, 1000) });
+        if (e.type === "user" && !e.isMeta && !/^\s*(<|# AGENTS\.md)/.test(t)) {
+          const text = ownWords(t);
+          if (text.split(/\s+/).length >= 4) prompts.push({ file, text });
         }
       }
     }
@@ -309,10 +310,11 @@ export function audit({ days = 30, cwd = process.cwd() } = {}) {
   const pool = available.flatMap((p) => p.skills);
   const needs = new Map();
   if (pool.length) {
+    const triggers = readJson(path.join(import.meta.dirname, "..", "triggers.json"), {});
     for (const { file, text } of scan.prompts) {
-      const best = score(text, pool).find((r) => r.score >= THRESHOLD);
+      const best = score(text, pool, triggers).find((r) => r.score >= THRESHOLD);
       if (!best) continue;
-      const mine = score(text, skills)[0];
+      const mine = score(text, skills, triggers)[0];
       if (mine && mine.score >= best.score) continue; // already covered by something installed
       const id = best.skill.id.split("/")[0];
       const n = needs.get(id) ?? needs.set(id, { sessions: new Set(), examples: [] }).get(id);

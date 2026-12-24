@@ -71,9 +71,9 @@ For automatic skills you don't need to do anything. Ask for what you want ("this
 
 ## The suggester
 
-Nobody remembers fifty skills. The suggester watches each message you send and, when one of your installed skills clearly fits, tells Claude about it. If it's a skill that only you can start, Claude mentions it in one line:
+Nobody remembers fifty skills. The suggester watches each message you send and, when one of your installed skills clearly fits, shows you a line right under your message and tells Claude about it:
 
-> 💡 `/coding:tdd` could help here: it builds this test-first, one step at a time.
+> 💡 /coding:tdd could help here: Test-driven development.
 
 You don't have to name the topic, either. It also watches the work: after a few edits to web pages it points Claude to `accessibility`, after Stripe code to `stripe-best-practices`, and when the same test keeps failing to `diagnosing-bugs`.
 

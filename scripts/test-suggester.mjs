@@ -193,9 +193,9 @@ const cases = {
   },
   "claude.ai plugins turned off in Claude Code are skipped"() {
     skill("plugins/synced/bucket/podcasts/skills/podcast-pro", "Plan a podcast episode outline with guest questions and show notes.");
-    assert.ok(suggested(run("plan a podcast episode outline with guest questions")).includes("podcasts:podcast-pro"));
+    assert.ok(suggested(run("plan podcast show notes and an episode outline with guest questions")).includes("podcasts:podcast-pro"));
     write("settings.json", JSON.stringify({ enabledPlugins: { "podcasts@synced": false } }));
-    assert.ok(!suggested(run("plan a podcast episode outline with guest questions")).includes("podcasts:podcast-pro"));
+    assert.ok(!suggested(run("plan podcast show notes and an episode outline with guest questions")).includes("podcasts:podcast-pro"));
     fs.rmSync(path.join(config, "settings.json"));
   },
   "unrelated prompts say nothing"() {
@@ -208,11 +208,11 @@ const cases = {
     assert.ok(!suggested(run("please create a summary of the pull request changes")).includes("change-request"));
   },
   "skills from our marketplace win a close match"() {
-    assert.equal(suggested(run("help me write a newsletter issue for my subscribers"))[0], "ours:mail-draft");
+    assert.equal(suggested(run("help me draft a newsletter issue for my subscribers"))[0], "ours:mail-draft");
   },
   "a skill installed twice is suggested once"() {
     skill("skills/synced/bucket/mail-draft", "Draft a newsletter issue for subscribers.");
-    const names = suggested(run("help me write a newsletter issue for my subscribers")).map((id) => id.split(":").pop());
+    const names = suggested(run("help me draft a newsletter issue for my subscribers")).map((id) => id.split(":").pop());
     assert.equal(names.filter((n) => n === "mail-draft").length, 1);
     fs.rmSync(path.join(config, "skills/synced/bucket/mail-draft"), { recursive: true });
   },
@@ -368,6 +368,50 @@ const cases = {
     assert.deepEqual(Object.keys(samples).sort(), signals.sort());
     for (const [key, calls] of Object.entries(samples)) for (const call of calls) assert.ok(passes(call), `${key}: ${JSON.stringify(call)}`);
     for (const call of [edit("/p/README.md"), edit("/p/server.ts", "const a = 1;"), edit("/p/data.json")]) assert.ok(!passes(call), JSON.stringify(call));
+  },
+  "only the user's own words are matched"() {
+    const bug = "the login page is broken and crashes every time";
+    assert.ok(suggested(run(bug)).includes("ours:diagnosing-bugs"));
+    for (const prompt of [
+      `<task-notification>\n<summary>${bug}</summary>\n</task-notification>`,
+      `This session is being continued from a previous conversation that ran out of context. ${bug}`,
+      `here is what it printed\n<pasted_content id="a1">\n${bug}\n</pasted_content id="a1">`,
+      `rename the title in this file\n\`\`\`\n${bug}\n\`\`\``,
+      `please condense this log ${"with many plain lines in it ".repeat(30)} ${bug}`,
+      `<task-notification>ok deploy it</task-notification>`,
+    ]) assert.equal(run(prompt, "web.jsonl"), "", prompt.slice(0, 60));
+    // What the user writes around a paste still counts.
+    assert.ok(suggested(run(`<pasted_content id="a1">\nlog\n</pasted_content id="a1">\n${bug}`)).includes("ours:diagnosing-bugs"));
+  },
+  "everyday words don't bring up a skill"() {
+    skill("plugins/pack/skills/setup-pre-commit", "Set up commit hooks that run checks before each commit and push.");
+    skill("plugins/pack/skills/build", "Build the project and fix build errors.");
+    skill("plugins/pack/skills/firebase-rules", "Audit the security rules files of a Firebase project, including Firestore and Storage access, ownership, validation, privilege escalation and public reads.");
+    for (const prompt of ["commit and push both repos", "ok do it but plan the week view first", "could we build a small window for this project", "audit all the rules files in this project", "explain what this error in the dashboard was", "put the review at the top of the page"]) {
+      assert.equal(run(prompt), "", prompt);
+    }
+    for (const name of ["setup-pre-commit", "build", "firebase-rules"]) fs.rmSync(path.join(config, `plugins/pack/skills/${name}`), { recursive: true });
+  },
+  "one skill at most, and none when the user already picked one"() {
+    assert.equal(suggested(run("polish the ui, it looks bad, and fix the bug that crashes it")).length, 1);
+    assert.equal(run("fix the ui bugs and then run /impeccable polish"), "");
+  },
+  "german prompts match, split verbs included"() {
+    for (const prompt of ["der feedback button funktioniert seit gestern leider nicht", "die seite stürzt immer ab, warum"]) assert.ok(suggested(run(prompt)).includes("ours:diagnosing-bugs"), prompt);
+    assert.ok(suggested(run("das menü sieht auf dem handy hässlich aus")).includes("web:impeccable"));
+  },
+  "the user sees each suggestion, not only claude"() {
+    const shown = (script, input) => {
+      session++;
+      const out = execFileSync("node", [path.join(path.dirname(HOOK), script)], { input: JSON.stringify({ session_id: `test-${session}`, transcript_path: path.join(config, "web.jsonl"), cwd: config, ...input }), env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" });
+      return JSON.parse(out).systemMessage;
+    };
+    assert.equal(shown("suggest.mjs", { prompt: "the app crashes on startup every time" }), "💡 /ours:diagnosing-bugs could help here: Diagnosis loop for hard bugs.");
+    assert.equal(shown("suggest.mjs", { prompt: "ok deploy it" }), "💡 Before you publish: /web:impeccable  /sec:vibe-security  /web:seo-audit");
+    skill("plugins/sec/skills/firebase-security-rules-auditor", "Audits Firestore rules.");
+    assert.match(shown("activity.mjs", { hook_event_name: "PostToolUse", tool_input: { file_path: "/p/storage.rules" } }), /^💡 \/sec:firebase-security-rules-auditor could help here: /);
+    fs.rmSync(path.join(config, "plugins/sec/skills/firebase-security-rules-auditor"), { recursive: true });
+    assert.equal(shown("suggest.mjs", { prompt: "/suggester skills" }), undefined);
   },
   "filler words alone don't make a match"() {
     assert.equal(run("can we get the sugester to work in codek too? and btw my suggester never suggested something"), "");
