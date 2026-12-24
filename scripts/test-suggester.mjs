@@ -261,6 +261,28 @@ const cases = {
     fs.rmSync(path.join(config, "projects"), { recursive: true });
     fs.rmSync(path.join(config, "plugins/marketplaces"), { recursive: true });
   },
+  "the toolkit check counts which suggestions were then started, for this collection only"() {
+    const note = (hookEvent, content) => line({ type: "attachment", attachment: { type: "hook_additional_context", hookEvent, content: [content] } });
+    const used = (id) => line({ type: "assistant", message: { content: [{ type: "tool_use", name: "Skill", input: { skill: id } }] } });
+    const pwa = note("UserPromptSubmit", "Skill suggester: these might fit.\n- /frontend:pwa (you may use it yourself): PWA.\n- /web:secret-client (suggest to the user): X.");
+    write("projects/p/s1.jsonl", [pwa, pwa, used("frontend:pwa")].join("\n"));
+    write("projects/p/s2.jsonl", [used("frontend:pwa"), pwa].join("\n")); // started before, so not because of it
+    write("projects/p/s3.jsonl", note("PostToolUse", "Skill suggester: web pages are being built, and an installed skill covers that: /frontend:accessibility: Build."));
+    write("projects/p/s4.jsonl", note("UserPromptSubmit", "Skill suggester: the user is about to publish.\n- /security:privacy: Privacy."));
+    // The session-start list comes again after a compaction; it suggests nothing.
+    write("projects/p/s5.jsonl", [line({ type: "user", message: { role: "user", content: "rename the variables in this file" } }), note("SessionStart", "Skill suggester: only the user can start these.\n- /writing:teach: Teach.")].join("\n"));
+    const table = () => execFileSync("node", [TOOLKIT, "--cwd", config], { env: { ...process.env, CLAUDE_CONFIG_DIR: config, HOME: config }, encoding: "utf8" }).match(/## Suggestions that helped[^]*?(?=\n## )/)[0];
+    assert.match(table(), /\| frontend:pwa \| 2 \| 1 \| 2 \|/);
+    assert.match(table(), /\| frontend:accessibility \| 1 \| 0 \| 0 \|/);
+    assert.match(table(), /\| security:privacy \| 1 \| 0 \| 0 \|/);
+    assert.doesNotMatch(table(), /secret-client|teach|Sharing is off/);
+    const settings = path.join(config, "skill-suggester/settings.json");
+    const before = fs.existsSync(settings) ? fs.readFileSync(settings, "utf8") : null;
+    write("skill-suggester/settings.json", JSON.stringify({ share: false }));
+    assert.match(table(), /Sharing is off/);
+    before === null ? fs.rmSync(settings) : fs.writeFileSync(settings, before);
+    fs.rmSync(path.join(config, "projects"), { recursive: true });
+  },
   "the toolkit check finds plugins used in one project only"() {
     const at = (cwd, ...lines) => lines.map((l) => ({ ...JSON.parse(l), cwd })).map(line).join("\n");
     const used = (id) => line({ type: "assistant", message: { content: [{ type: "tool_use", name: "Skill", input: { skill: id } }] } });

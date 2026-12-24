@@ -96,6 +96,8 @@ Say yes and Claude goes through it with its `toolkit` skill. It lists what to re
 
 The check looks at your last 30 days of sessions and needs at least five to call anything unused. The full report is in `~/.claude/skill-suggester/toolkit.md`. Ask Claude "which skills don't I use?" to run it any time. In Codex it checks the skills in `~/.agents/skills` and the MCP servers in Codex's `config.toml`, recommends skills from this collection, and writes `toolkit-codex.md`.
 
+The report also shows which suggestions helped: for each skill of this collection, in how many sessions it was suggested, in how many you then started it, and how often you started it in all. That stays on your computer. After going through the check, Claude may offer to share that one table as a public GitHub issue, so skills that get suggested and ignored can be fixed. It shows you the exact text and posts only if you say yes; say no and it isn't offered again.
+
 ## Commands
 
 - `/suggester off` turns suggestions off.
@@ -137,6 +139,7 @@ When you run a step of a remembered plan, the hook adds a one-line note telling 
 
 - `"enabled"`: `true` or `false`, set by `/suggester on` and `/suggester off`.
 - `"toolkit"`: `false` turns off the monthly toolkit check.
+- `"share"`: `false` stops Claude offering to share the counts from that check.
 - `"heavy"`: skill names that should only ever be suggested, never used by Claude on its own.
 - `"triggers"`: extra words per skill name, for example `{"tdd": ["kata"]}`.
 - `"prefer"`: marketplaces whose skills count extra when matching, so large plugin packs don't crowd them out. Defaults to `["iatee-skills"]`; your own skill folders always count extra. Skills from other marketplaces are still suggested when they clearly fit better. For example, `["iatee-skills", "my-team"]`.

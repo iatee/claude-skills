@@ -4,8 +4,8 @@ Each plugin is versioned on its own. Update everything with `/plugin` → Market
 
 ## 2026-12-24
 
-- **security 1.12.0:** new `privacy` skill. It maps where an app's personal data really goes, checks trackers, cookie banners, logs, AI providers, retention, export and deletion, and writes a privacy notice from what the code does. Swiss (nDSG) and EU (GDPR) rules are side by side, because they differ on cookies. General information, not legal advice. Claude can use it on its own.
-- **suggester 1.21.0:** names `privacy` before you publish a website or launch an app, and when analytics or error-tracking code is written.
+- **security 1.12.0:** new `privacy` skill. It checks that no personal or company data leaks from an app built with AI: the repository and its history, the browser bundle, API responses, database and storage, other companies in the same app, AI prompts, previews, caches and logs, with steps for when something has already leaked. It also maps where an app's personal data really goes, checks trackers, cookie banners, logs, AI providers, retention, export and deletion, and writes a privacy notice from what the code does. Swiss (nDSG) and EU (GDPR) rules are side by side, because they differ on cookies. General information, not legal advice. Claude can use it on its own.
+- **suggester 1.21.0:** names `privacy` before you publish a website or launch an app, and when analytics or error-tracking code is written. The monthly toolkit check now shows which suggestions helped: how often each skill of this collection was suggested, and how often you then started it. It stays on your computer. You can choose to share that table as a public GitHub issue; Claude shows you the exact text first and posts nothing without a yes.
 - **frontend 1.10.1:** a shorter `pwa` description, to make room in every session.
 
 ## 2026-12-22

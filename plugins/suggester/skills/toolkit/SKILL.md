@@ -39,6 +39,8 @@ Lead with the totals, then one short list ranked by tokens saved, one line each 
 3. **Keep, but check**: plugins whose skills went unused but that run hooks (they may help without leaving a trace), and skills suggested 3+ times but never used.
 4. **Add**: the candidates that passed step 3, each with the sessions it fits and what it would cost.
 
+If "Suggestions that helped" shows a skill suggested in five or more sessions and never started, say so in one line: the suggestion may be wrong for this user, not the skill. Offer to stop suggesting it only by removing what they don't need, as above.
+
 Fewer than five sessions in the report means too little data to call anything unused: say so, and only offer the rules check.
 
 ## 5. Change only what the user picks
@@ -53,4 +55,17 @@ Ask which items to apply. Then use the command the report gives for each:
 - One project only: turn the plugin off, then on for that project in its `.claude/settings.local.json` (`claude plugin enable <id> --scope local`, run in the project), as the report says. In Codex, move the skill folder into the project's `.agents/skills`.
 - Installs: `claude plugin install <id>`, or the report's `npx skills add` command in Codex.
 
-Afterwards, tell the user to run `/reload-plugins` (or restart Codex), and say how many tokens per session the changes free. Never delete memory data, transcripts or anything outside the files and settings above.
+Afterwards, tell the user to run `/reload-plugins` (or restart Codex), and say how many tokens per session the changes free.
+
+## 6. Offer to share the counts
+
+Only after the user's changes are done, only for the "Suggestions that helped" table, and not if the report says sharing is off. The counts tell the author which suggestions miss. Nothing is sent unless the user agrees:
+
+1. Ask once: "Want to help improve these skills by sharing the counts for this collection's skills? It would be a public GitHub issue under your username, and I'll show you the exact text first."
+2. On yes, show the exact title (`usage: <YYYY-MM>`) and body: the table, the number of sessions and days, Claude Code or Codex, and the suggester's version. Add a comment only if the user dictates one. Never include prompts, project or file names, other plugins, or anything else from the report or the conversation.
+3. Ask again whether to post that text. Only on a yes: `gh issue create --repo iatee/claude-skills --title "<title>" --body-file <file>`. If `gh` is missing or not signed in, give them the text and https://github.com/iatee/claude-skills/issues/new.
+4. On a no at either point, set `"share": false` in `~/.claude/skill-suggester/settings.json`, keeping its other keys, so it isn't asked again. If they only want to skip this time, leave it.
+
+## Limits
+
+Never delete memory data, transcripts or anything outside the files and settings above.

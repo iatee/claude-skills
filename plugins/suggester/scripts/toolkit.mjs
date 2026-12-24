@@ -89,7 +89,7 @@ function fromCodex(e) {
   return {};
 }
 
-function scanSessions(days) {
+function scanSessions(days, standalone) {
   const since = Date.now() - days * DAY;
   const files = transcripts()
     .map((file) => ({ file, mtime: fs.statSync(file).mtimeMs }))
@@ -100,6 +100,7 @@ function scanSessions(days) {
   const used = new Map();
   const usedIn = new Map();
   const suggested = new Map();
+  const taken = new Map(); // sessions where a skill was started after it was suggested
   const mcpCalls = new Map();
   const mcpIn = new Map();
   const projects = new Set();
@@ -107,14 +108,19 @@ function scanSessions(days) {
   let startup = null; // what the newest session with a skill listing loaded before the first prompt
   for (const { file } of files) {
     // Session-start notes count until the first prompt: compactions and resumes send them again.
-    const here = { listing: null, mcp: new Map(), hookChars: 0, ownChars: 0, cwd: null, prompted: false };
+    const here = { listing: null, mcp: new Map(), hookChars: 0, ownChars: 0, cwd: null, prompted: false, offered: new Set(), seen: new Set() };
     let text;
     try {
       text = fs.readFileSync(file, "utf8");
     } catch {
       continue;
     }
-    const use = (id) => (add(used, id), addIn(usedIn, id, here.cwd));
+    const use = (id) => {
+      add(used, id);
+      addIn(usedIn, id, here.cwd);
+      // "/accessibility" starts frontend:accessibility too, unless another skill has that exact name.
+      for (const s of here.offered) if (s === id || (!standalone.has(id) && s.split(":").pop() === id)) here.offered.delete(s), add(taken, s);
+    };
     for (const line of text.split("\n")) {
       if (!line) continue;
       let e;
@@ -138,10 +144,19 @@ function scanSessions(days) {
           }
         }
         if (a.type === "hook_additional_context") {
-          if (a.hookEvent === "SessionStart" && !here.prompted) {
+          if (a.hookEvent === "SessionStart") {
+            if (here.prompted) continue;
             here.hookChars += String(a.content).length;
             if (String(a.content).includes("Skill suggester")) here.ownChars += String(a.content).length;
-          } else for (const m of String(a.content).matchAll(/^- [/$]([\w:.-]+) \(/gm)) add(suggested, m[1]);
+          } else if (String(a.content).includes("Skill suggester")) {
+            // Prompt notes list "- /id (how)", moment notes "- /id: ...", notes from the work itself "...: /id: ...".
+            for (const id of new Set([...String(a.content).matchAll(/(?:^- |: )[/$]([\w:.-]*[\w-])(?= \(|: )/gm)].map((m) => m[1]))) {
+              if (here.seen.has(id)) continue;
+              here.seen.add(id);
+              here.offered.add(id);
+              add(suggested, id);
+            }
+          }
         }
         continue;
       }
@@ -169,7 +184,7 @@ function scanSessions(days) {
     }
     if (!startup && here.listing) startup = here;
   }
-  return { sessions: files.length, since, used, usedIn, suggested, mcpCalls, mcpIn, projects, prompts, startup };
+  return { sessions: files.length, since, used, usedIn, suggested, taken, mcpCalls, mcpIn, projects, prompts, startup };
 }
 
 // Plugins the user's marketplaces offer but that aren't installed, as scoreable skill entries.
@@ -220,8 +235,9 @@ function codexServers() {
 }
 
 export function audit({ days = 30, cwd = process.cwd() } = {}) {
-  const scan = scanSessions(days);
   const skills = loadIndex(cwd);
+  const standalone = new Set(skills.filter((s) => !s.id.includes(":")).map((s) => s.id));
+  const scan = scanSessions(days, standalone);
   const usedBy = (s) => (scan.used.get(s.id) ?? 0) + (s.id.includes(":") ? 0 : scan.used.get(s.name) ?? 0);
   const projectsOf = (ids, keys = []) => new Set([...ids.flatMap((id) => [...(scan.usedIn.get(id) ?? [])]), ...keys.flatMap((k) => [...(scan.mcpIn.get(k) ?? [])])]);
   const enoughData = scan.sessions >= MIN_SESSIONS;
@@ -319,8 +335,18 @@ export function audit({ days = 30, cwd = process.cwd() } = {}) {
   const known_ = new Set(skills.flatMap((s) => [s.id, s.name]));
   const used = new Map([...scan.used].filter(([id]) => known_.has(id)));
   const suggested = new Map([...scan.suggested].filter(([id]) => known_.has(id)));
+  // How this collection's own skills did: the only ones the user may choose to share, so no other names appear.
+  const names = new Map(subdirs(COLLECTION).flatMap((plugin) => subdirs(path.join(plugin, "skills")).map((s) => [`${path.basename(plugin)}:${path.basename(s)}`, path.basename(s)])));
+  const collection = [...names]
+    .map(([id, name]) => {
+      const key = CODEX ? name : id;
+      return { id, suggested: scan.suggested.get(key) ?? 0, taken: scan.taken.get(key) ?? 0, used: (scan.used.get(key) ?? 0) + (key === name || standalone.has(name) ? 0 : scan.used.get(name) ?? 0) };
+    })
+    .filter((s) => s.suggested || s.used)
+    .sort((a, b) => b.suggested - a.suggested || b.used - a.used);
+  const share = readJson(path.join(STATE_DIR, "settings.json"), {}).share !== false;
   const listChars = CODEX ? skills.reduce((n, s) => n + s.name.length + s.description.length + 4, 0) : listing?.content.length ?? 0;
-  return { days, sessions: scan.sessions, enoughData, plugins, unused, quietHooks, oneProject, servers, idleServers, entries: CODEX ? skills.length : entries.length, nameOnly, listChars, hookChars: scan.startup?.hookChars ?? 0, ownChars: scan.startup?.ownChars ?? 0, suggested, used, recommend, staleMarketplaces };
+  return { days, sessions: scan.sessions, enoughData, plugins, unused, quietHooks, oneProject, servers, idleServers, entries: CODEX ? skills.length : entries.length, nameOnly, listChars, hookChars: scan.startup?.hookChars ?? 0, ownChars: scan.startup?.ownChars ?? 0, suggested, used, collection, share, recommend, staleMarketplaces };
 }
 
 export function render(r) {
@@ -336,6 +362,12 @@ export function render(r) {
   lines.push("", "## Used", "");
   const top = [...r.used].sort((a, b) => b[1] - a[1]).slice(0, 15);
   lines.push(top.length ? top.map(([id, n]) => `\`${id}\` ${n}×`).join(", ") : "Nothing yet.");
+  if (r.collection.length) {
+    lines.push("", "## Suggestions that helped", "", "Skills from this collection: sessions where each was suggested, sessions where it was then started, and all starts.", "");
+    lines.push("| Skill | Suggested | Then started | All starts |", "| --- | --- | --- | --- |");
+    for (const s of r.collection) lines.push(`| ${s.id} | ${s.suggested} | ${s.taken} | ${s.used} |`);
+    if (!r.share) lines.push("", "Sharing is off (`\"share\": false`): don't offer it.");
+  }
   lines.push("", "## Remove", "");
   if (!r.enoughData) lines.push(`Too few sessions to judge (${r.sessions}; needs ${MIN_SESSIONS}).`);
   const count = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
@@ -347,7 +379,7 @@ export function render(r) {
   for (const p of r.quietHooks) lines.push(`- ${p.id}: ${parts(p)} unused, but it also runs hooks; keep it if those help.`);
   if (r.enoughData && !r.unused.length && !r.idleServers.length) lines.push("Nothing unused.");
   const ignored = [...r.suggested].filter(([id]) => !r.used.has(id) && !r.used.has(id.split(":").pop())).filter(([, n]) => n >= 3);
-  if (ignored.length) lines.push("", `Suggested 3+ times and never used: ${ignored.map(([id, n]) => `\`${id}\` (${n}×)`).join(", ")}.`);
+  if (ignored.length) lines.push("", `Suggested in 3+ sessions and never used: ${ignored.map(([id, n]) => `\`${id}\` (${n}×)`).join(", ")}.`);
   if (r.oneProject.length) {
     lines.push("", "## Only used in one project", "");
     for (const p of r.oneProject) {
